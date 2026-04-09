@@ -1,0 +1,4177 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>humboldt - notas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Fragment+Mono&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --orange:      #ff6011;
+      --orange-text: #ff6011;
+      --success-light: #171717;
+      --danger-dark: #fb9999;
+      --sidebar-w: 26rem;
+      --header-h: 4.6rem;
+      --pad: 2rem;
+      --background: #0f0f0f;
+      --sidebar-box-gap: 3rem;
+      --sidebar-section-offset: 0.8rem;
+
+      /* terminal dark — override style.css vars em toda a página */
+      --bg:               #0f0f0f;
+      --surface:          #0f0f0f;
+      --surface2:         #0f0f0f;
+      --panel-bg:         #0f0f0f;
+      --panel-bg-strong:  #0f0f0f;
+      --border:           #a8a3a1;
+      --panel-border:     #a8a3a1;
+      --text:             #f5eeeb;
+      --text-muted:       #a8a3a1;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      font-size: 10px;
+      background: var(--background);
+      color: var(--text);
+    }
+
+    /* topbar */
+    #topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 0 1.2rem 0 var(--pad);
+      z-index: 102;
+    }
+
+    #topbar-logo {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-decoration: none;
+    }
+
+    #topbar-logo svg {
+      width: 2rem;
+      height: 2rem;
+      opacity: 0.7;
+    }
+
+    .sidebar-search-shell {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      padding: 0 2rem;
+      flex-shrink: 0;
+      pointer-events: none;
+      transition: max-height .22s ease, padding .22s ease, opacity .16s ease;
+    }
+
+    .sidebar-section.search-open .sidebar-search-shell {
+      max-height: 6.8rem;
+      opacity: 1;
+      padding: 2rem 2rem 0;
+      pointer-events: auto;
+    }
+
+    .sidebar-search-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.2rem;
+      padding: 0.7rem 1.2rem;
+      outline: none;
+      transition: background .2s;
+    }
+
+    .sidebar-search-input:focus {
+      background: color-mix(in srgb, var(--orange) 8%, var(--bg));
+    }
+
+    .sidebar-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    #topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    #note-count {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    #theme-btn {
+      background: (var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--terxt);
+      width: 3.4rem;
+      height: 3.4rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      transition: all .18s;
+    }
+
+    #theme-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    #btn-toggle-graph {
+      height: 3.4rem;
+      padding: 0 1.4rem;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: all .18s;
+      white-space: nowrap;
+    }
+
+    #btn-toggle-graph:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    /* layout */
+    #app {
+      display: flex;
+      height: 100vh;
+      padding: calc(var(--header-h) + 1rem) 1rem 1rem 1rem;
+      gap: 0rem;
+    }
+
+    #sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sidebar-box-gap);
+      margin: 2rem;
+    }
+
+    /* ── sidebar sections (wrapper com label flutuante) ── */
+    .sidebar-section {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .notes-section {
+      flex: 0 1 auto;
+      max-height: 40%;
+    }
+
+    .quests-section {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* label flutuante sobre a borda */
+    .sidebar-label {
+      position: static;
+      border-radius: 1px solid var(--border);
+      background: var(--bg);
+      padding: 0 0.8rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    /* label row com botões na borda */
+    .sidebar-label-row {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      transform: translateY(-60%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0 1rem 0 1.2rem;
+      z-index: 2;
+    }
+
+    .sidebar-tools {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .sidebar-border-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      color: var(--text-muted);
+      transition: all .24s cubic-bezier(0.4, 0, 0.2, 1);
+      padding: 0;
+    }
+
+    .sidebar-border-btn svg {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.4s ease;
+    }
+
+    .sidebar-border-btn:hover,
+    .sidebar-border-btn[aria-expanded="true"] {
+      border-color: var(--orange);
+      color: var(--orange-text);
+      background: var(--surface2);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(255, 126, 54, 0.15);
+    }
+
+    .sidebar-search-toggle[aria-expanded="true"] svg {
+      transform: scale(1.08);
+    }
+
+    #btn-random-quest:hover svg {
+      transform: rotate(15deg) scale(1.1);
+    }
+
+    .sidebar-box {
+      background: transparent;
+      border: none;
+      border-radius: inherit;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      box-shadow: none;
+      flex: 1;
+    }
+
+    .quests-section .sidebar-box {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .quest-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2rem 2rem 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .quest-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: -0.02em;
+    }
+
+    #notes-list,
+    #quests-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.8rem 0;
+    }
+
+    #notes-list::-webkit-scrollbar,
+    #quests-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #notes-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    .note-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 0.9rem var(--pad);
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+
+    .note-item:hover {
+      background: var(--surface2);
+    }
+
+    .note-item.active {
+      background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+      border-left-color: var(--orange);
+    }
+
+    .note-item-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .note-item-title-text {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item-preview {
+      font-size: 1rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .occurrence-code-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.16rem 0.7rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--orange) 24%, transparent);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .note-item-date {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .note-tag {
+      font-size: 0.85rem;
+      padding: 0.1rem 0.6rem;
+      background: var(--surface2);
+      border-radius: 99px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* type dot removed */
+
+    .type-dot.forte {
+      background: var(--orange);
+    }
+
+    .type-dot.fraca {
+      background: var(---success-light);
+    }
+
+    /* quest modules UI */
+    #quest-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .quest-alternatives {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      margin: 2.5rem 0 5rem;
+      width: 100%;
+    }
+
+    .quest-option {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 1.4rem 1.8rem;
+      font-size: 1.4rem;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: all .2s;
+      display: flex;
+      gap: 1.2rem;
+      align-items: flex-start;
+      line-height: 1.55;
+      font-weight: 400;
+      width: 100%;
+      text-transform: lowercase !important;
+    }
+
+    .quest-option:hover {
+      border-color: var(--orange);
+      background: var(--surface2);
+    }
+
+    .quest-option .letter {
+      font-weight: 900;
+      color: var(--text-muted);
+      width: 2rem;
+      flex-shrink: 0;
+      text-transform: lowercase !important;
+    }
+
+    .quest-reference {
+      font-size: 1rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin: 1.2rem 0;
+      line-height: 1.6;
+      font-style: italic;
+    }
+
+    #quest-content .quest-reference p {
+      font-size: 1rem;
+      text-align: right;
+      margin-bottom: 0;
+    }
+
+    .quest-command {
+      font-size: 1.4rem;
+      color: var(--text);
+      margin: 1.2rem 0 0.8rem;
+      line-height: 1.7;
+      text-transform: none !important;
+    }
+
+    #quest-content {
+      font-size: 1.4rem;
+      line-height: 1.7;
+      text-transform: none !important;
+    }
+
+    #quest-content p {
+      font-size: 1.4rem;
+      line-height: 1.7;
+      margin-bottom: 1rem;
+    }
+
+    #quest-content img {
+      max-width: 100%;
+      border-radius: 0.6rem;
+      margin: 0.8rem 0;
+    }
+
+    .quest-option.correct {
+      border-color: #0D9E8A !important;
+      background: color-mix(in srgb, #0D9E8A 8%, var(--surface)) !important;
+    }
+
+    .quest-option.incorrect {
+      border-color: #E03131 !important;
+      background: color-mix(in srgb, #E03131 8%, var(--surface)) !important;
+    }
+
+    /* popup de erro */
+    .quest-popup-overlay {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      border-radius: 1.2rem;
+      padding: 1.6rem 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .quest-popup-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .quest-popup-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .quest-popup-actions {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .btn-quest-action {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.8rem 1.6rem;
+      border-radius: 99px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      transition: all .2s;
+    }
+
+    .btn-quest-action:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    /* content area */
+    #content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--orange);
+      border-radius: 1rem;
+      margin: 2rem 2rem 2rem 1rem;
+      box-shadow: none;
+    }
+
+    /* note view */
+    #note-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    #note-header {
+      padding: 0rem 0rem 0rem;
+      border-bottom: 1px var(--danger-dark);
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    #note-title-display {
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    #note-meta-display {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      margin-top: 0.6rem;
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    #note-tags-display {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    /* type badge removed */
+
+    #note-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0rem 3rem;
+      background: transparent;
+    }
+
+    #note-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #note-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    /* markdown */
+    #preview-content {
+      max-width: 100%;
+    }
+
+    #preview-content h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      margin-bottom: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    #preview-content h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin: 2rem 0 1rem;
+    }
+
+    #preview-content h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 1.6rem 0 0.8rem;
+    }
+
+    #preview-content p {
+      font-size: 1.3rem;
+      line-height: 1.75;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content ul,
+    #preview-content ol {
+      margin: 0 0 1.2rem 2rem;
+    }
+
+    #preview-content li {
+      font-size: 1.3rem;
+      line-height: 1.7;
+      margin-bottom: 0.4rem;
+    }
+
+    #preview-content code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.1rem;
+      background: var(--surface2);
+      padding: 0.1em 0.4em;
+    }
+
+    #preview-content pre {
+      background: var(--surface2);
+      padding: 1.2rem;
+      overflow-x: auto;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content blockquote {
+      border-left: 3px solid var(--orange);
+      padding-left: 1.6rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content strong {
+      font-weight: 700;
+    }
+
+    #preview-content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    .wikilink {
+      color: var(--orange-text);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity .15s;
+    }
+
+    .wikilink:hover {
+      opacity: 0.75;
+    }
+
+    .wikilink.broken {
+      color: var(--text-muted);
+    }
+
+    /* backlinks */
+    #backlinks-bar {
+      border-top: 1px solid var(--border);
+      background: transparent;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+      padding: 1rem 3rem;
+      flex-shrink: 0;
+    }
+
+    #backlinks-bar.visible {
+      display: flex;
+    }
+
+    #backlinks-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    #backlinks-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .backlink-chip {
+      font-size: 1rem;
+      padding: 0.2rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--orange-text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all .15s;
+    }
+
+    .backlink-chip:hover {
+      border-color: var(--orange);
+      background: var(--surface2);
+    }
+
+    /* vinculos */
+    #vinculos-bar {
+      border-top: 1px solid var(--border);
+      background: transparent;
+      display: none;
+      flex-direction: column;
+      gap: 0.8rem;
+      padding: 1rem 3rem 1.2rem;
+      flex-shrink: 0;
+    }
+
+    #vinculos-bar.visible {
+      display: flex;
+    }
+
+    .vinculos-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .vinculos-row-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .vinculos-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 1.6rem;
+    }
+
+    .vchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.25rem 0.8rem;
+      border: 1px solid transparent;
+      border-radius: 99px;
+      white-space: nowrap;
+      max-width: 32rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vchip.aula {
+      background: var(--surface2);
+      border-color: var(--border);
+      color: #3a6b8f;
+    }
+
+    [data-theme="dark"] .vchip.aula {
+      color: #78aeda;
+    }
+
+    .vchip.expectativa {
+      background: var(--surface2);
+      border-color: var(--border);
+      color: var(---success-light);
+    }
+
+    .vinculos-empty {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* empty state */
+    #empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6rem;
+      color: var(--text-muted);
+      padding: 4rem;
+    }
+
+    #empty-state svg {
+      opacity: 0.2;
+    }
+
+    #empty-state h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text);
+      opacity: 0.4;
+    }
+
+    #empty-state p {
+      font-size: 1.2rem;
+      text-align: center;
+      max-width: 40rem;
+    }
+
+    /* graph panel */
+    #graph-panel {
+      width: 25%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: none;
+      margin: 2rem 2rem 2rem 1rem;
+      transition: width .3s ease, opacity .3s ease, margin-left .3s ease;
+      overflow: hidden;
+    }
+
+    #graph-panel.collapsed {
+      width: 0;
+      border: none;
+      box-shadow: none;
+      opacity: 0;
+      margin-left: -1rem;
+    }
+
+    #graph-header {
+      padding: 1rem 1.6rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+
+    #graph-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex: 1;
+      letter-spacing: -0.02em;
+    }
+
+    #graph-legend {
+      display: flex;
+      gap: 1.2rem;
+      padding: 0.6rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 0.8rem;
+      height: 0.8rem;
+      border-radius: 50%;
+    }
+
+    .legend-dot.forte {
+      background: var(--orange);
+    }
+
+    .legend-dot.fraca {
+      background: var(--success-light);
+    }
+
+    .legend-dot.aula {
+      background: #90c7f4;
+    }
+
+    .legend-dot.objeto {
+      background: #f77216;
+      border-radius: 0;
+      transform: rotate(45deg);
+    }
+
+    .legend-dot.avaliacao {
+      background: #a855f7;
+      border-radius: 2px;
+    }
+
+    #graph-container {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    #graph-canvas-wrap {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* loading overlay */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6rem;
+      z-index: 200;
+    }
+
+    #loading-overlay.hidden {
+      display: none;
+    }
+
+    #loading-overlay svg {
+      opacity: 0.25;
+    }
+
+    #loading-overlay p {
+      font-size: 1.4rem;
+      color: var(--text-muted);
+    }
+
+    #loading-error {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 44rem;
+      display: none;
+    }
+
+    #loading-error code {
+      font-family: "JetBrains Mono", monospace;
+      background: var(--surface2);
+      padding: 0.15em 0.5em;
+    }
+
+    /* LOGIN OVERLAY */
+    #login-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6rem;
+      z-index: 250;
+    }
+
+    #login-overlay.hidden {
+      display: none;
+    }
+
+    .login-box {
+      background: var(--surface);
+      border-radius: 1.4rem;
+      padding: 3.5rem 3rem;
+      box-shadow: 0 4px 34px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+      border: 1px solid var(--border);
+    }
+
+    .login-box h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+
+    .login-select {
+      width: 100%;
+      padding: 1.2rem 1.4rem;
+      font-size: 1.3rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .login-select:focus {
+      border-color: var(--orange);
+    }
+
+    .login-select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-login-primary {
+      background: var(--orange);
+      color: white;
+      border: none;
+      padding: 1.4rem;
+      border-radius: 99px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      margin-top: 1rem;
+    }
+
+    .btn-login-primary:hover {
+      background: var(--orange-text);
+    }
+
+    .btn-login-primary:disabled {
+      background: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .btn-login-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      padding: 0.8rem;
+      border-radius: 99px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      margin-top: 0.4rem;
+    }
+
+    .btn-login-secondary:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    /* STATS OVERLAY */
+    #stats-overlay,
+    #quest-stats-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6rem;
+      z-index: 240;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    #stats-overlay.hidden,
+    #quest-stats-overlay.hidden {
+      display: none;
+    }
+
+    .stats-box {
+      background: var(--surface);
+      border-radius: 1.4rem;
+      padding: 3rem 3.5rem 3.5rem 3.5rem;
+      box-shadow: 0 4px 34px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      max-height: 90vh;
+      overflow: hidden;
+    }
+
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .stats-header h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+
+    .btn-close-stats {
+      background: var(--surface2);
+      border: none;
+      font-size: 2rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+    }
+
+    .btn-close-stats:hover {
+      background: var(--surface3);
+      color: var(--text);
+    }
+
+    .btn-quest-stats {
+      height: 3.4rem;
+      padding: 0 1.4rem;
+      border-radius: 99px;
+      border-right: -1rem;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #2b323b;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .18s;
+      white-space: nowrap;
+    }
+
+    .btn-quest-stats:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .stats-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* PIE CHART using conic-gradient */
+    .stats-pie {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: conic-gradient(var(---success-light) 0% 0%, var(--orange) 0% 100%);
+      position: relative;
+      /* add a hole for donut effect */
+      mask-image: radial-gradient(circle, transparent 40%, black 41%);
+      -webkit-mask-image: radial-gradient(circle, transparent 40%, black 41%);
+      transition: background 0.5s ease-out;
+    }
+
+    .stats-legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .legend-acertos {
+      color: var(--success-light);
+    }
+
+    .legend-erros {
+      color: var(--danger-dark);
+    }
+
+    .stats-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.3rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .stat-val {
+      font-weight: 800;
+      color: var(--text);
+      font-size: 1.5rem;
+    }
+
+    .stats-history {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding-right: 1rem;
+    }
+
+    .stats-history::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .stats-history::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    .stats-history-item {
+      display: flex;
+      align-items: center;
+      padding: 1rem 1.4rem;
+      background: var(--bg);
+      border-radius: 0.8rem;
+      cursor: pointer;
+      transition: all .2s;
+      border: 1px solid transparent;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text);
+      justify-content: space-between;
+    }
+
+    .stats-history-item:hover {
+      border-color: var(--orange);
+    }
+
+    .stats-history-item.acertou {
+      border-left: 4px solid var(--success-light);
+    }
+
+    .stats-history-item.errou {
+      border-left: 4px solid var(--danger-dark);
+    }
+
+
+    /* ── CHATBOT ────────────────────────────────────────── */
+    #chat-fab {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 5.2rem;
+      height: 5.2rem;
+      border-radius: 50%;
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px rgba(255, 133, 62, 0.35);
+      transition: all .24s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #chat-fab:hover {
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 6px 28px rgba(255, 133, 62, 0.5);
+    }
+
+    #chat-fab svg {
+      width: 2.4rem;
+      height: 2.4rem;
+      transition: transform .3s ease;
+    }
+
+    #chat-fab.open svg {
+      transform: rotate(90deg) scale(0.9);
+    }
+
+    #chat-box {
+      position: fixed;
+      bottom: 8.5rem;
+      right: 2rem;
+      width: 38rem;
+      max-width: calc(100vw - 3rem);
+      height: 50rem;
+      max-height: calc(100vh - 12rem);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.6rem;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+      z-index: 299;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+
+    #chat-box.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.4rem 1.8rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .chat-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .chat-header-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .chat-header-context {
+      font-size: 1rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 26rem;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.4rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 1rem 1.4rem;
+      border-radius: 1.2rem;
+      font-size: 1.2rem;
+      line-height: 1.6;
+      word-wrap: break-word;
+      animation: chatFadeIn .3s ease;
+    }
+
+    @keyframes chatFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--orange);
+      color: #fff;
+      border-bottom-right-radius: 0.3rem;
+    }
+
+    .chat-bubble.bot {
+      align-self: flex-start;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 0.3rem;
+    }
+
+    .chat-bubble.bot p {
+      margin: 0 0 0.6rem 0;
+    }
+
+    .chat-bubble.bot p:last-child {
+      margin-bottom: 0;
+    }
+
+    .chat-typing {
+      align-self: flex-start;
+      display: flex;
+      gap: 0.4rem;
+      padding: 1rem 1.4rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 1.2rem;
+      border-bottom-left-radius: 0.3rem;
+    }
+
+    .chat-typing span {
+      width: 0.7rem;
+      height: 0.7rem;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: typingBounce 1.2s infinite;
+    }
+
+    .chat-typing span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .chat-typing span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typingBounce {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+
+      30% {
+        transform: translateY(-4px);
+        opacity: 1;
+      }
+    }
+
+    .chat-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .chat-empty-icon {
+      font-size: 3rem;
+      opacity: 0.4;
+    }
+
+    .chat-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 1rem 1.4rem;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #chat-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 1rem 1.4rem;
+      font-size: 1.2rem;
+      font-family: inherit;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    #chat-input:focus {
+      border-color: var(--orange);
+    }
+
+    #chat-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    #chat-send-btn {
+      width: 3.6rem;
+      height: 3.6rem;
+      border-radius: 50%;
+      background: var(--orange);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0;
+    }
+
+    #chat-send-btn:hover {
+      background: var(--orange-text);
+    }
+
+    #chat-send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #chat-send-btn svg {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+
+    /* ── TERMINAL THEME — toda a página ─────────────────────
+       Manrope → texto corrido
+       JetBrains Mono → títulos, destaques, código, meta
+       --orange / --orange-text → acentos
+       --background / --bg → fundo escuro terminal
+    ─────────────────────────────────────────────────────── */
+
+    @keyframes trm-blink { 50% { opacity: 0; } }
+
+    /* ── TIPOGRAFIA GLOBAL ── */
+    html, body {
+      font-family: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    /* JetBrains Mono — títulos, destaques, código, meta */
+    #topbar-logo,
+    .quest-title,
+    .note-item-title,
+    .note-item-title-text,
+    .note-item-date,
+    #note-title-display,
+    #quest-title-display,
+    #note-meta-display,
+    .occurrence-code-chip,
+    #backlinks-label,
+    .backlink-chip,
+    .vinculos-row-label,
+    .vinculos-empty,
+    #graph-title,
+    .chat-header-title,
+    #empty-state h2,
+    #preview-content h1,
+    #preview-content h2,
+    #preview-content h3,
+    #preview-content code,
+    #preview-content pre {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* ── TOPBAR ── */
+    #topbar-logo {
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    /* ── SIDEBAR ── */
+    .note-item-title {
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .note-item.active {
+      border-left-color: var(--orange);
+    }
+
+    .occurrence-code-chip {
+      border-radius: 3px;
+    }
+
+    /* ── CONTENT AREA ── */
+    #content-area {
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* scanlines */
+    #content-area::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,.03) 3px, rgba(0,0,0,.03) 4px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #note-view, #empty-state, #quest-view {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── NOTE HEADER ── */
+    #note-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.4rem 2.6rem 1.1rem;
+      position: relative;
+    }
+
+    /* breadcrumb terminal */
+    #note-header::before {
+      content: '~/notas/ ▸';
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.88rem;
+      color: var(--orange-text);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.4rem;
+      opacity: 0.5;
+    }
+
+    /* faixa pixel no topo */
+    #note-header::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--orange) 0%, transparent 65%);
+    }
+
+    /* ── TÍTULO ── */
+    #note-title-display {
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    #note-title-display::after {
+      content: '▌';
+      animation: trm-blink 1.1s step-end infinite;
+      opacity: .65;
+      margin-left: .15em;
+      vertical-align: middle;
+    }
+
+    /* ── META / TAGS ── */
+    #note-meta-display {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .note-tag {
+      border-radius: 3px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+    }
+
+    /* ── SCROLL ── */
+    #note-scroll {
+      padding: 0.8rem 3rem;
+    }
+
+    #note-scroll::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--orange) 30%, transparent);
+    }
+
+    /* ── MARKDOWN BODY ── */
+    #preview-content p {
+      font-family: "Manrope", sans-serif;
+      font-size: 1.22rem;
+      line-height: 1.85;
+      color: var(--text);
+    }
+
+    #preview-content li {
+      font-family: "Manrope", sans-serif;
+      font-size: 1.22rem;
+      line-height: 1.75;
+    }
+
+    #preview-content h1 {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    #preview-content h2 {
+      font-weight: 400;
+      font-size: 1.65rem;
+      color: var(--text);
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 0.3rem;
+    }
+
+    #preview-content h2::before {
+      content: '## ';
+      color: var(--orange);
+      opacity: 0.5;
+      font-size: 0.88em;
+    }
+
+    #preview-content h3 {
+      font-weight: 400;
+      font-size: 1.35rem;
+      color: var(--text);
+    }
+
+    #preview-content h3::before {
+      content: '### ';
+      color: var(--orange);
+      opacity: 0.5;
+      font-size: 0.85em;
+    }
+
+    #preview-content strong {
+      color: var(--orange-text);
+      font-weight: 700;
+    }
+
+    #preview-content em {
+      color: var(--text-muted);
+    }
+
+    #preview-content ul li::marker {
+      color: var(--orange);
+      content: '▸  ';
+    }
+
+    #preview-content ol li::marker {
+      color: var(--orange);
+    }
+
+    #preview-content code {
+      font-size: 1rem;
+      background: color-mix(in srgb, var(--orange) 10%, transparent);
+      color: var(--orange-text);
+      border: 1px solid color-mix(in srgb, var(--orange) 22%, transparent);
+      padding: 0.08em 0.45em;
+      border-radius: 3px;
+    }
+
+    #preview-content pre {
+      background: var(--surface2);
+      border-left: 2px solid var(--orange);
+      border-radius: 4px;
+      padding: 1.4rem 1.6rem;
+      position: relative;
+    }
+
+    #preview-content pre::before {
+      content: '$ ';
+      color: var(--orange);
+      opacity: 0.5;
+    }
+
+    #preview-content pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--text);
+    }
+
+    #preview-content blockquote {
+      border-left: 2px solid var(--orange);
+      background: color-mix(in srgb, var(--orange) 6%, transparent);
+      font-style: normal;
+      padding: 0.8rem 1.6rem;
+    }
+
+    #preview-content hr {
+      border-top: 1px dashed var(--border);
+    }
+
+    #preview-content a,
+    .wikilink {
+      color: var(--orange-text);
+    }
+
+    /* ── BACKLINKS / VÍNCULOS ── */
+    #backlinks-bar,
+    #vinculos-bar {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+      z-index: 1;
+    }
+
+    #backlinks-label {
+      font-size: 0.88rem;
+      color: var(--orange-text);
+      letter-spacing: 0.06em;
+    }
+
+    #backlinks-label::before { content: '→ '; }
+
+    .backlink-chip {
+      border-radius: 3px;
+      color: var(--orange-text);
+      font-size: 0.9rem;
+    }
+
+    .backlink-chip:hover {
+      background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+      border-color: var(--orange);
+    }
+
+    .vinculos-row-label {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .vchip { border-radius: 3px; }
+
+    /* ── EMPTY STATE ── */
+    #empty-state h2 {
+      font-weight: 500;
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    #empty-state h2::before { content: '> '; }
+
+    /* ── GRAPH ── */
+    #graph-title { letter-spacing: -0.01em; }
+
+    /* ── CHAT ── */
+    .chat-header-title {
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .chat-bubble.user { background: var(--orange); }
+
+    .chat-bubble.bot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <a id="topbar-logo" href="index.html">
+      textos e questões
+    </a>
+    <div id="topbar-right">
+      <span id="note-count">—</span>
+      <button id="btn-login-status" onclick="showLoginOverlay()"
+        style="height: 3.4rem; padding: 0 1.4rem; border-radius: 99px; border: 1px solid var(--border); background: transparent; font-family: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; transition: all .18s; white-space: nowrap;">👤
+        não identificado</button>
+      <button id="btn-stats" onclick="showStatsOverlay()"
+        style="height: 3.4rem; padding: 0 1.4rem; border-radius: 99px; border: 1px solid var(--border); background: transparent; font-family: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; transition: all .18s; white-space: nowrap;">📊
+        desempenho</button>
+      <button id="btn-toggle-graph" onclick="toggleGraph()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="4" cy="6" r="2" />
+          <circle cx="20" cy="18" r="2" />
+          <line x1="6" y1="7" x2="10" y2="10" />
+          <line x1="18" y1="17" x2="14" y2="14" />
+        </svg>
+        grafo
+      </button>
+      <button id="theme-btn" onclick="toggleTheme()" title="alternar tema">☀</button>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-overlay">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+      <circle cx="12" cy="12" r="3" />
+      <circle cx="4" cy="6" r="2" />
+      <circle cx="20" cy="6" r="2" />
+      <circle cx="4" cy="18" r="2" />
+      <circle cx="20" cy="18" r="2" />
+      <line x1="6" y1="7" x2="10" y2="10" />
+      <line x1="18" y1="7" x2="14" y2="10" />
+      <line x1="6" y1="17" x2="10" y2="14" />
+      <line x1="18" y1="17" x2="14" y2="14" />
+    </svg>
+    <p id="loading-msg">carregando notas...</p>
+    <div id="loading-error">
+      configure as credenciais supabase diretamente no arquivo <code>notas.html</code>:<br><br>
+
+    </div>
+  </div>
+
+  <!-- LOGIN OVERLAY -->
+  <div id="login-overlay" class="hidden">
+    <div class="login-box">
+      <h2>quem é você?</h2>
+      <select id="login-select-turma" class="login-select" onchange="onLoginTurmaChange()">
+        <option value="">1. selecione a turma...</option>
+      </select>
+      <select id="login-select-aluno" class="login-select" disabled onchange="onLoginAlunoChange()">
+        <option value="">2. selecione o nome...</option>
+      </select>
+      <button id="btn-login-confirm" class="btn-login-primary" disabled onclick="confirmLogin()">entrar</button>
+      <button class="btn-login-secondary" onclick="confirmAnonLogin()">responder anonimamente</button>
+    </div>
+  </div>
+
+  <!-- STATS OVERLAY -->
+  <div id="stats-overlay" class="hidden">
+    <div class="stats-box">
+      <div class="stats-header">
+        <h2 id="stats-student-name">meu desempenho</h2>
+        <button class="btn-close-stats"
+          onclick="document.getElementById('stats-overlay').classList.add('hidden')">×</button>
+      </div>
+
+      <div class="stats-grid" id="stats-grid-content">
+        <!-- populated by js -->
+      </div>
+
+      <h3 style="font-size: 1.4rem; color: var(--text-muted); margin-bottom: 1rem; margin-top: 1rem;">histórico de
+        resoluções</h3>
+      <div class="stats-history" id="stats-history-list">
+        <!-- populated by js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- QUEST STATS OVERLAY -->
+  <div id="quest-stats-overlay" class="hidden">
+    <div class="stats-box">
+      <div class="stats-header">
+        <h2 id="quest-stats-title">enem 2023</h2>
+        <button class="btn-close-stats"
+          onclick="document.getElementById('quest-stats-overlay').classList.add('hidden')">×</button>
+      </div>
+      <div id="quest-stats-grid-content" class="stats-grid">
+        <div style="grid-column: span 2; text-align: center; color: var(--text-muted); padding: 2rem;">carregando
+          estatísticas...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINER DE ESQUERDA: LISTA -->
+  <div id="app">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <!-- Caixa de Notas -->
+      <div class="sidebar-section notes-section">
+        <div class="sidebar-label-row">
+          <span class="sidebar-label">notas</span>
+          <div class="sidebar-tools">
+            <button id="btn-toggle-notes-search" class="sidebar-border-btn sidebar-search-toggle"
+              onclick="toggleSidebarSearch('notes')" title="buscar notas" aria-expanded="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-box notes-box">
+          <div class="sidebar-search-shell">
+            <input type="text" id="topbar-search" class="sidebar-search-input" placeholder="buscar notas..."
+              oninput="filterNotes(this.value)">
+          </div>
+          <div id="notes-list"></div>
+        </div>
+      </div>
+
+      <!-- Caixa de Questões -->
+      <div class="sidebar-section quests-section">
+        <div class="sidebar-label-row">
+          <span class="sidebar-label">questões</span>
+          <div class="sidebar-tools">
+            <button id="btn-random-quest" class="sidebar-border-btn" onclick="loadRandomQuest()"
+              title="questão aleatória">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+            </button>
+            <button id="btn-toggle-quests-search" class="sidebar-border-btn sidebar-search-toggle"
+              onclick="toggleSidebarSearch('quests')" title="buscar questões" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-box quests-box">
+          <div class="sidebar-search-shell">
+            <input type="text" id="topbar-search-quest" class="sidebar-search-input" placeholder="buscar provas (ex: 2023)..."
+              oninput="filterQuests(this.value)">
+          </div>
+          <div id="quests-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content-area">
+
+      <div id="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="4" cy="6" r="2" />
+          <circle cx="20" cy="6" r="2" />
+          <circle cx="4" cy="18" r="2" />
+          <circle cx="20" cy="18" r="2" />
+          <line x1="6" y1="7" x2="10" y2="10" />
+          <line x1="18" y1="7" x2="14" y2="10" />
+          <line x1="6" y1="17" x2="10" y2="14" />
+          <line x1="18" y1="17" x2="14" y2="14" />
+        </svg>
+        <h2>selecione uma nota</h2>
+        <p>escolha uma nota na lista ou clique em um nó do grafo</p>
+      </div>
+
+      <div id="note-view" style="display:none;flex-direction:column;height:100%">
+        <div id="note-header">
+          <div id="note-title-display"></div>
+          <div id="note-meta-display">
+            <span id="note-tags-display"></span>
+          </div>
+        </div>
+
+        <div id="note-scroll">
+          <div id="preview-content"></div>
+        </div>
+
+        <div id="backlinks-bar">
+          <div id="backlinks-label">backlinks</div>
+          <div id="backlinks-list"></div>
+        </div>
+
+        <div id="vinculos-bar">
+          <div class="vinculos-row">
+            <div class="vinculos-row-label">aulas</div>
+            <div class="vinculos-chips" id="vchips-aulas">
+              <span class="vinculos-empty">nenhuma aula vinculada</span>
+            </div>
+          </div>
+          <div class="vinculos-row">
+            <div class="vinculos-row-label">expectativas de aprendizagem</div>
+            <div class="vinculos-chips" id="vchips-exp">
+              <span class="vinculos-empty">nenhuma expectativa vinculada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quest-view" style="display:none; position: relative;">
+        <div id="quest-header" style="padding:1.6rem 3rem 1.2rem;flex-shrink:0">
+          <div id="quest-title-display"
+            style="display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:2.4rem;font-weight:800;letter-spacing:-0.03em;color:var(--text)">
+          </div>
+        </div>
+
+        <div id="quest-scroll-area" style="flex:1;overflow-y:auto;padding:0 3rem">
+          <div id="quest-content"></div>
+
+          <div class="quest-alternatives" id="quest-alternatives-container">
+          </div>
+        </div>
+
+        <div class="quest-popup-overlay" id="quest-feedback-popup">
+          <div class="quest-popup-title">❌ resposta incorreta</div>
+          <div class="quest-popup-actions">
+            <button class="btn-quest-action" onclick="resetQuestAttempt()">tentar novamente</button>
+            <button class="btn-quest-action" onclick="showQuestAnswer()">ver gabarito</button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- GRAPH -->
+    <div id="graph-panel">
+      <div id="graph-header">
+        <span id="graph-title">grafo de conexões</span>
+        <button id="btn-collapse-graph" onclick="collapseExpanded()"
+          style="display:none;background:#ffffff;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:#2b323b;font-size:1.1rem;font-family:inherit;font-weight:600;padding:0.4rem 0.8rem">↩
+          recolher</button>
+        <button onclick="recenterGraph()"
+          style="background:#ffffff;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:#2b323b;font-size:1.3rem;padding:0.4rem">⊙</button>
+      </div>
+      <div id="graph-legend">
+        <div class="legend-item">
+          <div class="legend-dot forte"></div><span>forte</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot fraca"></div><span>fraca</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot aula"></div><span>aula</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot objeto"></div><span>objeto</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot avaliacao"></div><span>avaliação</span>
+        </div>
+      </div>
+      <div id="graph-container">
+        <div id="graph-canvas-wrap"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CHATBOT FAB -->
+  <button id="chat-fab" onclick="toggleChat()" title="perguntar à ia">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      <line x1="9" y1="10" x2="9" y2="10"></line>
+      <line x1="12" y1="10" x2="12" y2="10"></line>
+      <line x1="15" y1="10" x2="15" y2="10"></line>
+    </svg>
+  </button>
+
+  <!-- CHATBOT BOX -->
+  <div id="chat-box">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <span class="chat-header-title">assistente</span>
+        <span id="chat-context-label" class="chat-header-context">nenhum conteúdo selecionado</span>
+      </div>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+      <div class="chat-empty">
+        <span class="chat-empty-icon">💬</span>
+        <span>faça uma pergunta sobre a nota ou questão aberta</span>
+      </div>
+    </div>
+    <div class="chat-input-bar">
+      <input type="text" id="chat-input" placeholder="escreva sua pergunta..."
+        onkeydown="if(event.key==='Enter')sendChatMessage()">
+      <button id="chat-send-btn" onclick="sendChatMessage()" title="enviar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ── CREDENCIAIS SUPABASE ─────────────────────────────
+    // preencha abaixo para acesso público (anon key é segura)
+    const SB_URL = 'https://YOUR_PROJECT.supabase.co';   // 'https://xxxx.supabase.co'
+    const SB_KEY = 'YOUR_SUPABASE_ANON_KEY';   // anon/public key
+    // ────────────────────────────────────────────────────
+
+    // ── STATE ───────────────────────────────────────────
+    let notes = {};
+    let currentNoteId = null;
+    let graphInstance = null;
+    let graphVisible = true;
+    let expandedStrongId = null;
+    let searchQuery = '';
+    let sb = null;
+    let allAulas = [];
+    let allAulasUnicas = [];
+    let allAvaliacoes = [];
+    let allObjetosConhecimento = [];
+    let noteGraphData = {
+      aulasByNote: new Map(),
+      objetosByNote: new Map(),
+      avaliacoesByNote: new Map()
+    };
+    let occurrenceCodeCatalog = new Map();
+
+    // ── LOGIN STATE ──────────────────────────────────────
+    let currentUser = null; // null means not identified yet
+    let pendingQuestId = null; // store quest to open after login
+    let allAlunosFromSb = [];
+    let allTurmasFromSb = [];
+
+    // ── QUEST STATE ────────────────────────────────────
+    let allQuests = [];       // full questoes cache
+    let filteredQuests = [];  // after search/year filter
+    let currentQuest = null;  // currently displayed question
+    let questLocked = false;  // prevents double-click while animating
+    let questSearchQuery = '';
+    let allExpectativas = [];
+    let sidebarSearchState = {
+      notes: false,
+      quests: false
+    };
+
+    // ── INIT ────────────────────────────────────────────
+    async function init() {
+      const theme = localStorage.getItem('kg_pub_theme') || 'light';
+      document.documentElement.dataset.theme = theme;
+      document.getElementById('theme-btn').textContent = theme === 'dark' ? '☀' : '☾';
+      syncSidebarSearchUI();
+
+      if (!SB_URL || !SB_KEY) {
+        setLoadingError();
+        return;
+      }
+
+      try {
+        sb = window.supabase.createClient(SB_URL, SB_KEY);
+        initChatRealtimeChannel();
+        setLoadingMsg('carregando notas...');
+        await loadOccurrenceCodeCatalog();
+        await loadNotes();
+        await loadCatalog();
+        await loadAllQuests();
+        document.getElementById('loading-overlay').classList.add('hidden');
+        renderSidebar();
+        renderQuestSidebar();
+        updateNoteCount();
+        initGraph();
+        autoOpen();
+        checkLoginStatus();
+      } catch (e) {
+        console.error(e);
+        setLoadingMsg('erro ao carregar: ' + e.message);
+      }
+    }
+
+    function setLoadingMsg(msg) {
+      document.getElementById('loading-msg').textContent = msg;
+    }
+
+    function getSidebarSearchMeta(kind) {
+      return kind === 'quests'
+        ? {
+            sectionSelector: '.quests-section',
+            inputId: 'topbar-search-quest',
+            buttonId: 'btn-toggle-quests-search',
+            openTitle: 'ocultar busca de questões',
+            closedTitle: 'buscar questões'
+          }
+        : {
+            sectionSelector: '.notes-section',
+            inputId: 'topbar-search',
+            buttonId: 'btn-toggle-notes-search',
+            openTitle: 'ocultar busca de notas',
+            closedTitle: 'buscar notas'
+          };
+    }
+
+    function syncSidebarSearchUI() {
+      ['notes', 'quests'].forEach(kind => {
+        const meta = getSidebarSearchMeta(kind);
+        const isOpen = Boolean(sidebarSearchState[kind]);
+        const section = document.querySelector(meta.sectionSelector);
+        const button = document.getElementById(meta.buttonId);
+
+        if (section) {
+          section.classList.toggle('search-open', isOpen);
+        }
+
+        if (button) {
+          button.setAttribute('aria-expanded', String(isOpen));
+          button.title = isOpen ? meta.openTitle : meta.closedTitle;
+          button.setAttribute('aria-label', isOpen ? meta.openTitle : meta.closedTitle);
+        }
+      });
+    }
+
+    function toggleSidebarSearch(kind) {
+      if (!Object.prototype.hasOwnProperty.call(sidebarSearchState, kind)) return;
+
+      sidebarSearchState[kind] = !sidebarSearchState[kind];
+      syncSidebarSearchUI();
+
+      if (!sidebarSearchState[kind]) return;
+
+      const { inputId } = getSidebarSearchMeta(kind);
+      const input = document.getElementById(inputId);
+      if (!input) return;
+
+      requestAnimationFrame(() => {
+        input.focus();
+        input.select();
+      });
+    }
+
+    function setLoadingError() {
+      document.getElementById('loading-msg').textContent = 'credenciais não configuradas';
+      document.getElementById('loading-error').style.display = 'block';
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeOccurrenceCode(value) {
+      return String(value || '').trim();
+    }
+
+    async function loadOccurrenceCodeCatalog() {
+      try {
+        const { data, error } = await sb.from('codigos_ocorrencia')
+          .select('codigo,descricao')
+          .order('codigo', { ascending: true });
+        if (error) throw error;
+        occurrenceCodeCatalog = new Map((data || [])
+          .map(row => ({
+            codigo: normalizeOccurrenceCode(row.codigo),
+            descricao: String(row.descricao || '').trim()
+          }))
+          .filter(row => row.codigo)
+          .map(row => [row.codigo, row]));
+      } catch (err) {
+        console.warn('Catálogo de códigos de ocorrência indisponível:', err);
+        occurrenceCodeCatalog = new Map();
+      }
+    }
+
+    function getOccurrenceCodeMeta(code) {
+      const normalized = normalizeOccurrenceCode(code);
+      if (!normalized) return null;
+      return occurrenceCodeCatalog.get(normalized) || { codigo: normalized, descricao: '' };
+    }
+
+    function getOccurrenceCodeBadgeHtml(code) {
+      const meta = getOccurrenceCodeMeta(code);
+      if (!meta) return '';
+      const title = meta.descricao ? `${meta.codigo} - ${meta.descricao}` : meta.codigo;
+      return `<span class="occurrence-code-chip" title="${escapeHtml(title)}">${escapeHtml(meta.codigo)}</span>`;
+    }
+
+    // ── LOGIN ───────────────────────────────────────────
+    async function checkLoginStatus() {
+      const savedStr = localStorage.getItem('kg_notas_user');
+      if (savedStr) {
+        currentUser = JSON.parse(savedStr);
+      } else {
+        currentUser = null;
+      }
+      updateLoginBtn();
+    }
+
+    async function showLoginOverlay() {
+      document.getElementById('login-overlay').classList.remove('hidden');
+      if (allTurmasFromSb.length === 0) {
+        const { data, error } = await sb.from('turmas').select('id, ano, turno').order('ano', { ascending: false });
+        if (!error && data) {
+          allTurmasFromSb = data;
+          const sel = document.getElementById('login-select-turma');
+          sel.innerHTML = '<option value="">1. selecione a turma...</option>' +
+            data.map(t => `<option value="${t.id}">${t.id.toUpperCase()}</option>`).join('');
+        }
+      }
+    }
+
+    function updateLoginBtn() {
+      const btn = document.getElementById('btn-login-status');
+      if (!currentUser) {
+        btn.innerHTML = '👤 clique para se identificar';
+      } else if (currentUser.isAnon) {
+        btn.innerHTML = '👤 anônimo';
+      } else {
+        const shortName = (currentUser.nome || 'aluno').split(' ')[0].toLowerCase();
+        btn.innerHTML = `👤 ${shortName}`;
+      }
+    }
+
+    async function onLoginTurmaChange() {
+      const tid = document.getElementById('login-select-turma').value;
+      const selAluno = document.getElementById('login-select-aluno');
+      const btnConfirm = document.getElementById('btn-login-confirm');
+
+      if (!tid) {
+        selAluno.innerHTML = '<option value="">2. selecione o nome...</option>';
+        selAluno.disabled = true;
+        btnConfirm.disabled = true;
+        return;
+      }
+
+      selAluno.innerHTML = '<option value="">carregando...</option>';
+      selAluno.disabled = true;
+      btnConfirm.disabled = true;
+
+      const { data, error } = await sb.from('alunos').select('id, nome').eq('turma_id', tid).order('nome');
+      if (error) {
+        console.error('Erro ao buscar alunos:', error);
+        selAluno.innerHTML = '<option value="">erro de conexão...</option>';
+        return;
+      }
+      if (data) {
+        allAlunosFromSb = data;
+        if (data.length === 0) {
+          selAluno.innerHTML = '<option value="">nenhum aluno na turma...</option>';
+          return;
+        }
+        selAluno.innerHTML = '<option value="">2. selecione o nome...</option>' +
+          data.map(a => `<option value="${a.id}">${(a.nome || 'sem nome').toLowerCase()}</option>`).join('');
+        selAluno.disabled = false;
+      }
+    }
+
+    function onLoginAlunoChange() {
+      const aid = document.getElementById('login-select-aluno').value;
+      document.getElementById('btn-login-confirm').disabled = !aid;
+    }
+
+    function confirmLogin() {
+      const aid = document.getElementById('login-select-aluno').value;
+      const aluno = allAlunosFromSb.find(a => a.id === aid);
+      if (aluno) {
+        currentUser = { id: aluno.id, nome: aluno.nome, isAnon: false };
+        localStorage.setItem('kg_notas_user', JSON.stringify(currentUser));
+        updateLoginBtn();
+        document.getElementById('login-overlay').classList.add('hidden');
+        if (pendingQuestId) {
+          const qid = pendingQuestId;
+          pendingQuestId = null;
+          openQuest(qid);
+        }
+      }
+    }
+
+    function confirmAnonLogin() {
+      currentUser = { id: null, nome: 'Anônimo', isAnon: true };
+      localStorage.setItem('kg_notas_user', JSON.stringify(currentUser));
+      updateLoginBtn();
+      document.getElementById('login-overlay').classList.add('hidden');
+      if (pendingQuestId) {
+        const qid = pendingQuestId;
+        pendingQuestId = null;
+        openQuest(qid);
+      }
+    }
+
+    // ── STATS / DESEMPENHO ──────────────────────────────
+    async function showStatsOverlay() {
+      if (!currentUser || currentUser.isAnon) {
+        alert("Identifique-se no sistema para criar ou consultar o seu histórico de desempenho!");
+        showLoginOverlay();
+        return;
+      }
+
+      document.getElementById('stats-overlay').classList.remove('hidden');
+      document.getElementById('stats-student-name').textContent = `desempenho: ${currentUser.nome.toLowerCase()}`;
+
+      const grid = document.getElementById('stats-grid-content');
+      const list = document.getElementById('stats-history-list');
+      grid.innerHTML = '<div style="grid-column: span 2; text-align: center; color: var(--text-muted); padding: 2rem;">carregando estatísticas...</div>';
+      list.innerHTML = '';
+
+      const { data, error } = await sb.from('respostas_questoes')
+        .select('*')
+        .eq('aluno_id', currentUser.id)
+        .order('created_at', { ascending: true });
+
+      if (error || !data) {
+        grid.innerHTML = `<div style="grid-column: span 2; text-align: center;">erro ao carregar os dados.</div>`;
+        return;
+      }
+
+      if (data.length === 0) {
+        grid.innerHTML = `<div style="grid-column: span 2; text-align: center; font-size: 1.3rem; color: var(--text-muted);">nenhuma questão resolvida ainda.</div>`;
+        return;
+      }
+
+      // ── Agrupar por data, e dentro da data por questão ──────────
+      const groupedByDate = {};
+      data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); // mais recentes primeiro
+
+      data.forEach(resp => {
+        const d = new Date(resp.created_at);
+        const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).toLowerCase();
+        if (!groupedByDate[dateStr]) groupedByDate[dateStr] = {};
+
+        const qid = resp.questao_id || resp.codigo_externo || 'sem-id';
+        if (!groupedByDate[dateStr][qid]) groupedByDate[dateStr][qid] = [];
+        groupedByDate[dateStr][qid].push(resp);
+      });
+
+      const totalAlternativas = data.length;                           // total de tentativas
+      const totalPerguntas = [...new Set(data.map(d => d.questao_id || d.codigo_externo))].length;
+      const totalAcertos = data.filter(d => d.acertou).length;    // total de acertos
+      const totalErros = totalAlternativas - totalAcertos;
+      const porcentagem = totalAlternativas > 0
+        ? Math.round((totalAcertos / totalAlternativas) * 100) : 0;
+
+      const deg = Math.round((totalAcertos / totalAlternativas) * 360);
+
+      grid.innerHTML = `
+          <div class="stats-chart-wrap">
+            <div class="stats-pie" style="background: conic-gradient(var(--success-light) 0deg ${deg}deg, var(--danger-dark) ${deg}deg 360deg)"></div>
+            <div class="stats-legend">
+              <span class="legend-acertos">● ${totalAcertos} acertos</span>
+              <span class="legend-erros">● ${totalErros} erros</span>
+            </div>
+          </div>
+        <div class="stats-info">
+          <div class="stat-row"><span>perguntas respondidas</span> <span class="stat-val">${totalPerguntas}</span></div>
+          <div class="stat-row"><span>taxa de exatidão</span> <span class="stat-val">${porcentagem}%</span></div>
+          <div class="stat-row"><span>alternativas assinaladas</span> <span class="stat-val">${totalAlternativas}</span></div>
+        </div>
+      `;
+
+      const historyHtml = Object.keys(groupedByDate).map(dateStr => {
+        const questionsInDay = groupedByDate[dateStr];
+
+        const itemsHtml = Object.entries(questionsInDay).map(([qid, tentativas]) => {
+          const quest = allQuests.find(q => q.id === qid);
+          const yearStr = quest ? String(quest.ano_enem || '').toLowerCase() : '';
+          const codeStr = quest
+            ? (quest.id_externa || '').toLowerCase()
+            : (tentativas[0].codigo_externo || '').toLowerCase();
+          const name = yearStr ? 'enem ' + yearStr : (codeStr || 'questão');
+          const questAcertou = tentativas.some(t => t.acertou);
+
+          const tentativasHtml = tentativas.map((resp, idx) => {
+            const letra = (resp.resposta_dada || '?').toUpperCase();
+            const ok = resp.acertou;
+            return '<div style="padding:0.35rem 1rem 0.35rem 1.6rem;font-size:1.05rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;">'
+              + '<span>↳ tentativa ' + (idx + 1) + ': alternativa <strong style="color:var(--text)">' + letra + '</strong></span>'
+              + '<span style="font-size:0.85rem; color:' + (ok ? 'var(--success-light)' : '#E03131') + '">' + (ok ? '✅' : '❌') + '</span>'
+              + '</div>';
+          }).join('');
+
+          return '<div class="stats-history-item ' + (questAcertou ? 'acertou' : 'errou')
+            + '" style="flex-direction:column;align-items:stretch;cursor:default;padding:0;margin-bottom:0.5rem;">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.9rem 1.4rem;cursor:pointer;" onclick="openQuestStat(\'' + qid + '\')">'
+            + '<span>' + name + '</span>'
+            + '<span style="font-size:0.85rem;">' + (questAcertou ? '✅ acertou' : '❌ errou') + '</span>'
+            + '</div>'
+            + tentativasHtml
+            + '</div>';
+        }).join('');
+
+        return `
+          <div style="font-weight: 800; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 1.1rem; text-transform: lowercase;">
+            ${dateStr}
+          </div>
+          ${itemsHtml}
+        `;
+      }).join('');
+
+      list.innerHTML = historyHtml;
+    }
+
+    function openQuestStat(qId) {
+      document.getElementById('stats-overlay').classList.add('hidden');
+      openQuest(qId);
+    }
+
+    // ── QUEST GLOBAL STATS ────────────────────────────────
+    async function showQuestGlobalStats() {
+      console.log("Abrindo estatísticas para a questão:", currentQuest ? currentQuest.id : "null");
+      if (!currentQuest) return;
+
+      const overlay = document.getElementById('quest-stats-overlay');
+      if (overlay) overlay.classList.remove('hidden');
+
+      const yearStr = currentQuest.ano_enem && currentQuest.ano_enem !== 'null' ? String(currentQuest.ano_enem).toLowerCase() : '';
+      const codeStr = currentQuest.id_externa && currentQuest.id_externa !== 'null' ? String(currentQuest.id_externa).toLowerCase() : '';
+      const displayTitle = yearStr ? `enem ${yearStr}` : (codeStr || 'questão');
+
+      const titleEl = document.getElementById('quest-stats-title');
+      if (titleEl) titleEl.textContent = displayTitle;
+
+      const grid = document.getElementById('quest-stats-grid-content');
+      if (!grid) return;
+      grid.innerHTML = '<div style="grid-column: span 2; text-align: center; color: var(--text-muted); padding: 2rem;">carregando estatísticas globais...</div>';
+
+      try {
+        // Tenta buscar pelo ID interno primeiro
+        let { data, error } = await sb.from('respostas_questoes')
+          .select('acertou, resposta_dada')
+          .eq('questao_id', currentQuest.id);
+
+        if (error) throw error;
+
+        // Fallback: Se não houver dados pelo UUID, tenta pelo código externo (id_externa)
+        if (!data || data.length === 0) {
+          console.log("UUID sem dados, tentando id_externa:", currentQuest.id_externa);
+          const fb = await sb.from('respostas_questoes')
+            .select('acertou, resposta_dada')
+            .eq('codigo_externo', currentQuest.id_externa);
+          if (fb.data) data = fb.data;
+        }
+
+        console.log("Dados recebidos da questão:", data ? data.length : 0, "registros");
+
+        if (!data || data.length === 0) {
+          grid.innerHTML = `<div style="grid-column: span 2; text-align: center; font-size: 1.3rem; color: var(--text-muted); padding: 2rem;">ninguém respondeu a esta questão ainda.</div>`;
+          return;
+        }
+
+        const total = data.length;
+        const acertos = data.filter(d => d.acertou).length;
+        const erros = total - acertos;
+        const porcentagem = Math.round((acertos / total) * 100);
+        const deg = Math.round((acertos / total) * 360);
+
+        // Contagem de alternativas
+        const counts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+        data.forEach(d => { if (d.resposta_dada && counts[d.resposta_dada.toUpperCase()] !== undefined) counts[d.resposta_dada.toUpperCase()]++; });
+
+        const altBarsHtml = Object.entries(counts).map(([letra, count]) => {
+          const pc = total > 0 ? Math.round((count / total) * 100) : 0;
+          const isCorrect = (currentQuest.gabarito && letra === currentQuest.gabarito.toUpperCase());
+          return `
+            <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.5rem;">
+              <span style="font-weight: 800; width: 1.2rem; ${isCorrect ? 'color: var(--success-light)' : ''}">${letra}:</span>
+              <div style="flex: 1; height: 10px; background: var(--surface3); border-radius: 99px; overflow: hidden; position: relative;">
+                <div style="position: absolute; left: 0; top: 0; bottom: 0; width: ${pc}%; background: ${isCorrect ? 'var(--success-light)' : 'var(--text-muted)'}; opacity: 0.6;"></div>
+              </div>
+              <span style="font-size: 1rem; color: var(--text-muted); width: 2.5rem; text-align: right;">${pc}%</span>
+            </div>
+          `;
+        }).join('');
+
+        grid.innerHTML = `
+          <div class="stats-chart-wrap">
+            <div class="stats-pie" style="background: conic-gradient(var(--success-light) 0deg ${deg}deg, var(--danger-dark) ${deg}deg 360deg)"></div>
+            <div class="stats-legend">
+              <span class="legend-acertos">● ${acertos} acertos</span>
+              <span class="legend-erros">● ${erros} erros</span>
+            </div>
+          </div>
+          <div class="stats-info" style="gap: 1.5rem;">
+             <div>
+                <div class="stat-row"><span>exatidão global</span> <span class="stat-val">${porcentagem}%</span></div>
+                <div class="stat-row" style="border:none"><span>tentativas</span> <span class="stat-val">${total}</span></div>
+             </div>
+             <div style="background: var(--bg); padding: 1rem; border-radius: 0.8rem;">
+                <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.8rem; text-transform: lowercase;">distribuição de escolhas</div>
+                ${altBarsHtml}
+             </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error("Erro crítico em showQuestGlobalStats:", err);
+        grid.innerHTML = `<div style="grid-column: span 2; text-align: center;">erro crítico ao processar estatísticas.</div>`;
+      }
+    }
+
+    // ── DATA LOAD ───────────────────────────────────────
+    async function loadNotes() {
+      const { data, error } = await sb.from('kg_notes')
+        .select('*')
+        .order('updated_at', { ascending: false });
+      if (error) throw error;
+      notes = {};
+      (data || []).forEach(n => {
+        notes[n.id] = {
+          id: n.id, title: n.title, type: n.type || 'forte',
+          content: n.content || '', tags: n.tags || [],
+          codigo_ocorrencia: n.codigo_ocorrencia || '',
+          updated: n.updated_at, created: n.created_at,
+        };
+      });
+    }
+
+    async function loadCatalog() {
+      const [aulas, aulasUnicas, exps, avaliacoes, objetos, noteAulas, noteAulasUnicas, noteObjetos] = await Promise.all([
+        safeSelect(() => sb.from('aulas')
+          .select('id,turma_id,codigo,tema,data,avaliacao_ref,objetos_conhecimento')
+          .order('data', { ascending: false }), 'aulas'),
+        safeSelect(() => sb.from('aulas_unicas')
+          .select('codigo,ano,tema,avaliacao_ref,objetos_conhecimento'), 'aulas_unicas'),
+        safeSelect(() => sb.from('expectativas')
+          .select('id,descricao')
+          .order('id'), 'expectativas'),
+        safeSelect(() => sb.from('avaliacoes')
+          .select('id,nome')
+          .order('id'), 'avaliacoes'),
+        safeSelect(() => sb.from('kg_objetos_conhecimento')
+          .select('id,descricao'), 'kg_objetos_conhecimento'),
+        safeSelect(() => sb.from('kg_note_aulas')
+          .select('note_id,aula_id'), 'kg_note_aulas'),
+        safeSelect(() => sb.from('kg_note_aulas_unicas')
+          .select('note_id,codigo'), 'kg_note_aulas_unicas'),
+        safeSelect(() => sb.from('kg_note_objetos')
+          .select('note_id,objeto_id'), 'kg_note_objetos')
+      ]);
+
+      allAulas = aulas;
+      allAulasUnicas = aulasUnicas;
+      allExpectativas = exps;
+      allAvaliacoes = avaliacoes;
+      allObjetosConhecimento = objetos;
+      noteGraphData = buildNoteGraphIndex({
+        aulas,
+        aulasUnicas,
+        avaliacoes,
+        objetos,
+        noteAulas,
+        noteAulasUnicas,
+        noteObjetos
+      });
+    }
+
+    async function safeSelect(factory, label) {
+      try {
+        const { data, error } = await factory();
+        if (error) {
+          console.warn(`Erro ao carregar ${label}:`, error);
+          return [];
+        }
+        return data || [];
+      } catch (error) {
+        console.warn(`Erro ao carregar ${label}:`, error);
+        return [];
+      }
+    }
+
+    function splitGraphValues(value) {
+      return String(value || '')
+        .split(/[;,|\n]+/)
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    function pushUniqueBy(map, key, item, getItemKey = value => value.id) {
+      if (!key || !item) return;
+      if (!map.has(key)) map.set(key, []);
+      const list = map.get(key);
+      const itemKey = getItemKey(item);
+      if (!list.some(existing => getItemKey(existing) === itemKey)) {
+        list.push(item);
+      }
+    }
+
+    function buildAulaNodeLabel(aula, fallbackId) {
+      const parts = [aula.codigo || fallbackId, aula.tema || '', aula.turma_id || aula.ano || aula.data || ''];
+      return parts.filter(Boolean).join(' · ');
+    }
+
+    function buildNoteGraphIndex({ aulas, aulasUnicas, avaliacoes, objetos, noteAulas, noteAulasUnicas, noteObjetos }) {
+      const aulasById = new Map((aulas || []).map(aula => [String(aula.id), aula]));
+      const aulasUnicasByCodigo = new Map((aulasUnicas || []).map(aula => [String(aula.codigo), aula]));
+      const avaliacoesById = new Map((avaliacoes || []).map(av => [String(av.id), av]));
+      const objetosById = new Map((objetos || []).map(obj => [String(obj.id), obj]));
+
+      const aulasByNote = new Map();
+      const objetosByNote = new Map();
+      const avaliacoesByNote = new Map();
+
+      const addObjetoFromValue = (noteId, rawValue) => {
+        const objId = String(rawValue || '').trim();
+        if (!objId) return;
+        const objMeta = objetosById.get(objId) || { id: objId, descricao: '' };
+        pushUniqueBy(objetosByNote, noteId, {
+          id: `objeto::${objMeta.id}`,
+          objetoId: String(objMeta.id),
+          label: String(objMeta.id),
+          descricao: objMeta.descricao || ''
+        });
+      };
+
+      const addAvaliacaoFromValue = (noteId, rawValue) => {
+        const avaliacaoId = String(rawValue || '').trim();
+        if (!avaliacaoId) return;
+        const avMeta = avaliacoesById.get(avaliacaoId);
+        pushUniqueBy(avaliacoesByNote, noteId, {
+          id: `avaliacao::${avaliacaoId}`,
+          avaliacaoId,
+          label: avMeta && avMeta.nome ? avMeta.nome : avaliacaoId,
+          codigo: avaliacaoId
+        });
+      };
+
+      const enrichFromAula = (noteId, aula) => {
+        splitGraphValues(aula.objetos_conhecimento).forEach(objetoId => addObjetoFromValue(noteId, objetoId));
+        addAvaliacaoFromValue(noteId, aula.avaliacao_ref);
+      };
+
+      (noteAulas || []).forEach(link => {
+        const noteId = String(link.note_id || '');
+        const aula = aulasById.get(String(link.aula_id));
+        if (!noteId || !aula) return;
+
+        pushUniqueBy(aulasByNote, noteId, {
+          id: `aula::${aula.id}`,
+          aulaId: String(aula.id),
+          label: buildAulaNodeLabel(aula, `aula ${aula.id}`),
+          codigo: aula.codigo || '',
+          tema: aula.tema || '',
+          turma_id: aula.turma_id || '',
+          data: aula.data || ''
+        });
+
+        enrichFromAula(noteId, aula);
+      });
+
+      (noteAulasUnicas || []).forEach(link => {
+        const noteId = String(link.note_id || '');
+        const aula = aulasUnicasByCodigo.get(String(link.codigo));
+        if (!noteId || !aula) return;
+
+        pushUniqueBy(aulasByNote, noteId, {
+          id: `aula_unica::${aula.codigo}`,
+          aulaId: String(aula.codigo),
+          label: buildAulaNodeLabel(aula, 'aula única'),
+          codigo: aula.codigo || '',
+          tema: aula.tema || '',
+          turma_id: '',
+          data: ''
+        });
+
+        enrichFromAula(noteId, aula);
+      });
+
+      (noteObjetos || []).forEach(link => {
+        const noteId = String(link.note_id || '');
+        if (!noteId) return;
+        addObjetoFromValue(noteId, link.objeto_id);
+      });
+
+      return { aulasByNote, objetosByNote, avaliacoesByNote };
+    }
+
+    async function loadVinculos(noteId) {
+      try {
+        const [{ data: na }, { data: ne }] = await Promise.all([
+          sb.from('kg_note_aulas')
+            .select('aula_id, aulas(id,turma_id,codigo,tema)')
+            .eq('note_id', noteId),
+          sb.from('kg_note_expectativas')
+            .select('expectativa_id, expectativas(id,descricao)')
+            .eq('note_id', noteId),
+        ]);
+        renderVinculos(
+          (na || []).map(r => r.aulas).filter(Boolean),
+          (ne || []).map(r => r.expectativas).filter(Boolean)
+        );
+      } catch (_) {
+        renderVinculos([], []);
+      }
+    }
+
+    // ── NOTE OPEN ───────────────────────────────────────
+    function openNote(id) {
+      const note = notes[id];
+      if (!note) return;
+      currentNoteId = id;
+      currentQuest = null; // Clear quest context when opening a note
+
+      document.getElementById('empty-state').style.display = 'none';
+      document.getElementById('quest-view').style.display = 'none';
+      const view = document.getElementById('note-view');
+      view.style.display = 'flex';
+
+      document.getElementById('note-title-display').textContent = note.title;
+      const tagsEl = document.getElementById('note-tags-display');
+      const tagHtml = (note.tags || []).map(t => `<span class="note-tag">#${escapeHtml(t)}</span>`).join('');
+      tagsEl.innerHTML = getOccurrenceCodeBadgeHtml(note.codigo_ocorrencia) + tagHtml;
+
+      renderPreview(note.content);
+      renderBacklinks(id);
+      loadVinculos(id);
+      renderSidebar();
+      highlightNode(id);
+      pushHash(id);
+      updateChatContext();
+    }
+
+    function autoOpen() {
+      const fromHash = getHashNote();
+      if (fromHash) { openNote(fromHash); return; }
+      const fortes = Object.values(notes).filter(n => (n.type || 'forte') === 'forte');
+      const list = fortes.length > 0 ? fortes : Object.values(notes);
+      if (list.length > 0) {
+        const latest = list.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))[0];
+        openNote(latest.id);
+      }
+    }
+
+    // ── URL HASH ────────────────────────────────────────
+    function pushHash(id) {
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+    }
+
+    function getHashNote() {
+      const h = location.hash.slice(1);
+      if (!h) return null;
+      if (notes[h]) return h;
+      return Object.values(notes).find(n => n.title.toLowerCase() === decodeURIComponent(h).toLowerCase())?.id || null;
+    }
+
+    window.addEventListener('hashchange', () => {
+      const id = getHashNote();
+      if (id && id !== currentNoteId) openNote(id);
+    });
+
+    // ── MARKDOWN PREVIEW ────────────────────────────────
+    function renderPreview(content) {
+      const el = document.getElementById('preview-content');
+      if (!el) return;
+      const processed = content.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
+        const target = findNoteByTitle(name);
+        return `<span class="${target ? 'wikilink' : 'wikilink broken'}" data-id="${target?.id || ''}">${name}</span>`;
+      });
+      el.innerHTML = marked.parse(processed);
+      el.querySelectorAll('.wikilink').forEach(span => {
+        span.addEventListener('click', () => {
+          const id = span.dataset.id;
+          if (id) openNote(id);
+        });
+      });
+    }
+
+    function findNoteByTitle(title) {
+      return Object.values(notes).find(n => n.title.toLowerCase() === title.toLowerCase()) || null;
+    }
+
+    // ── BACKLINKS ───────────────────────────────────────
+    function renderBacklinks(id) {
+      const bar = document.getElementById('backlinks-bar');
+      const list = document.getElementById('backlinks-list');
+      const note = notes[id];
+      if (!note) return;
+      const pat = new RegExp(`\\[\\[${note.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]\\]`, 'gi');
+      const bl = Object.values(notes).filter(n => n.id !== id && pat.test(n.content));
+      if (bl.length === 0) { bar.classList.remove('visible'); return; }
+      bar.classList.add('visible');
+      list.innerHTML = bl.map(n =>
+        `<span class="backlink-chip" onclick="openNote('${n.id}')">${n.title}</span>`
+      ).join('');
+    }
+
+    // ── VINCULOS ────────────────────────────────────────
+    function renderVinculos(aulas, expectativas) {
+      const bar = document.getElementById('vinculos-bar');
+      const aulaChips = document.getElementById('vchips-aulas');
+      const expChips = document.getElementById('vchips-exp');
+
+      const hasAny = aulas.length > 0 || expectativas.length > 0;
+      bar.classList.toggle('visible', hasAny || true); // always show if note is open
+
+      aulaChips.innerHTML = aulas.length === 0
+        ? '<span class="vinculos-empty">nenhuma aula vinculada</span>'
+        : aulas.map(a => {
+          const label = [a.turma_id, a.codigo, a.tema].filter(Boolean).join(' · ');
+          return `<span class="vchip aula" title="${label}">${label}</span>`;
+        }).join('');
+
+      expChips.innerHTML = expectativas.length === 0
+        ? '<span class="vinculos-empty">nenhuma expectativa vinculada</span>'
+        : expectativas.map(e => {
+          const label = e.id + (e.descricao ? ' · ' + e.descricao.slice(0, 55) : '');
+          return `<span class="vchip expectativa" title="${e.descricao || ''}">${label}</span>`;
+        }).join('');
+    }
+
+    // ── SIDEBAR ─────────────────────────────────────────
+    function renderSidebar() {
+      const list = document.getElementById('notes-list');
+      let items = Object.values(notes);
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        items = items.filter(n =>
+          n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) ||
+          (n.tags || []).some(t => t.includes(q))
+        );
+      }
+      items.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+
+      if (items.length === 0) {
+        list.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:1.1rem">nenhuma nota encontrada</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(n => {
+        const active = n.id === currentNoteId ? 'active' : '';
+        const preview = n.content.replace(/#+\s*/g, '').replace(/\[\[|\]\]/g, '').slice(0, 80).trim();
+        const title = escapeHtml(n.title || 'sem título');
+        const previewHtml = escapeHtml(preview || '—');
+        const tags = (n.tags || []).slice(0, 2).map(t => `<span class="note-tag">#${escapeHtml(t)}</span>`).join('');
+        const codeBadge = getOccurrenceCodeBadgeHtml(n.codigo_ocorrencia);
+        const updated = `<span class="note-item-date">${escapeHtml(formatDate(n.updated || n.created))}</span>`;
+        return `<div class="note-item ${active}" onclick="openNote('${n.id}')">
+      <div class="note-item-title"><span class="note-item-title-text">${title}</span></div>
+      <div class="note-item-preview">${previewHtml}</div>
+      <div class="note-item-meta">${codeBadge}${updated}${tags}</div>
+    </div>`;
+      }).join('');
+    }
+
+    function filterNotes(q) { searchQuery = q; renderSidebar(); }
+
+    function updateNoteCount() {
+      const n = Object.keys(notes).length;
+      document.getElementById('note-count').textContent = `${n} ${n === 1 ? 'nota' : 'notas'}`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso), diff = Date.now() - d;
+      if (diff < 60000) return 'agora';
+      if (diff < 3600000) return `${Math.floor(diff / 60000)}min atrás`;
+      if (diff < 86400000) return `${Math.floor(diff / 3600000)}h atrás`;
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    }
+
+    // ── GRAPH ───────────────────────────────────────────
+    function buildGraphData() {
+      const all = Object.values(notes);
+      const visibleNoteIds = new Set(all.filter(n => (n.type || 'forte') === 'forte').map(n => n.id));
+
+      if (expandedStrongId && notes[expandedStrongId]) {
+        const strong = notes[expandedStrongId];
+        const strongLinks = extractLinks(strong.content).map(t => t.toLowerCase());
+        all.forEach(n => {
+          if ((n.type || 'forte') === 'fraca') {
+            const linkedByStrong = strongLinks.includes(n.title.toLowerCase());
+            const linksToStrong = extractLinks(n.content).map(t => t.toLowerCase()).includes(strong.title.toLowerCase());
+            if (linkedByStrong || linksToStrong) visibleNoteIds.add(n.id);
+          }
+        });
+      }
+
+      const visible = all.filter(n => visibleNoteIds.has(n.id));
+      const noteNodes = visible.map(n => {
+        const isFraca = (n.type || 'forte') === 'fraca';
+        const backCount = Object.values(notes).filter(o =>
+          o.id !== n.id && new RegExp(`\\[\\[${n.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]\\]`, 'gi').test(o.content)
+        ).length;
+        return {
+          id: n.id,
+          entityId: n.id,
+          label: n.title,
+          type: n.type || 'forte',
+          nodeKind: 'note',
+          val: isFraca ? (1 + backCount * 0.3) : (2 + backCount * 0.6)
+        };
+      });
+
+      const links = [];
+      const seen = new Set();
+      const extraNodes = new Map();
+
+      const addLink = (source, target, type) => {
+        const key = [source, target, type].sort().join('|');
+        if (seen.has(key)) return;
+        seen.add(key);
+        links.push({ source, target, type });
+      };
+
+      const addExtraNode = node => {
+        if (!extraNodes.has(node.id)) extraNodes.set(node.id, node);
+      };
+
+      visible.forEach(n => {
+        extractLinks(n.content).forEach(title => {
+          const target = findNoteByTitle(title);
+          if (target && target.id !== n.id && visibleNoteIds.has(target.id)) {
+            addLink(n.id, target.id, 'note-note');
+          }
+        });
+
+        (noteGraphData.aulasByNote.get(n.id) || []).forEach(aula => {
+          addExtraNode({
+            id: aula.id,
+            entityId: aula.aulaId,
+            label: aula.label,
+            type: 'aula',
+            nodeKind: 'aula',
+            val: 1.5
+          });
+          addLink(n.id, aula.id, 'note-aula');
+        });
+
+        (noteGraphData.objetosByNote.get(n.id) || []).forEach(objeto => {
+          addExtraNode({
+            id: objeto.id,
+            entityId: objeto.objetoId,
+            label: objeto.label,
+            type: 'objeto',
+            nodeKind: 'objeto',
+            val: 1.2
+          });
+          addLink(n.id, objeto.id, 'note-objeto');
+        });
+
+        (noteGraphData.avaliacoesByNote.get(n.id) || []).forEach(avaliacao => {
+          addExtraNode({
+            id: avaliacao.id,
+            entityId: avaliacao.avaliacaoId,
+            label: avaliacao.label,
+            type: 'avaliacao',
+            nodeKind: 'avaliacao',
+            val: 1.3
+          });
+          addLink(n.id, avaliacao.id, 'note-avaliacao');
+        });
+      });
+
+      return { nodes: [...noteNodes, ...extraNodes.values()], links };
+    }
+
+    function extractLinks(content) {
+      return (content.match(/\[\[([^\]]+)\]\]/g) || []).map(m => m.slice(2, -2).trim());
+    }
+
+    function getColors() {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        forte: '#FF853E',
+        fraca: '#0D9E8A',
+        active: '#78aeda',
+        aula: '#90c7f4',
+        objeto: '#f77216',
+        avaliacao: '#a855f7',
+        link: s.getPropertyValue('--border').trim() || '#d7dbe0',
+        text: s.getPropertyValue('--text').trim() || '#2b323b',
+        bg: document.documentElement.dataset.theme === 'dark' ? '#2b2b2b' : '#ffffff',
+      };
+    }
+
+    function getGraphLinkColor(linkType) {
+      const colors = getColors();
+      if (linkType === 'note-aula') return colors.aula;
+      if (linkType === 'note-objeto') return colors.objeto;
+      if (linkType === 'note-avaliacao') return colors.avaliacao;
+      return colors.link;
+    }
+
+    function initGraph() {
+      const wrap = document.getElementById('graph-canvas-wrap');
+      const data = buildGraphData();
+      graphInstance = ForceGraph()(wrap)
+        .backgroundColor(getColors().bg)
+        .nodeId('id').nodeLabel(node => `${node.type}: ${node.label}`).nodeVal('val')
+        .nodeCanvasObject((node, ctx, scale) => {
+          const c = getColors();
+          const isNote = node.nodeKind === 'note';
+          const isActive = isNote && node.entityId === currentNoteId;
+          const isExpanded = isNote && node.entityId === expandedStrongId;
+          const isFraca = node.type === 'fraca';
+          const baseRadius = node.type === 'aula' ? 4.2 : node.type === 'objeto' || node.type === 'avaliacao' ? 3.8 : (isFraca ? 3 : 4.5);
+          const r = Math.sqrt(node.val || 1) * baseRadius + (isActive ? 2 : 0);
+
+          if (isExpanded) {
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, r + 3, 0, 2 * Math.PI);
+            ctx.strokeStyle = c.forte;
+            ctx.lineWidth = 1.5 / scale;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          if (node.type === 'objeto') {
+            ctx.moveTo(node.x, node.y - r);
+            ctx.lineTo(node.x + r, node.y);
+            ctx.lineTo(node.x, node.y + r);
+            ctx.lineTo(node.x - r, node.y);
+            ctx.closePath();
+          } else if (node.type === 'avaliacao') {
+            ctx.rect(node.x - r * 0.85, node.y - r * 0.85, r * 1.7, r * 1.7);
+          } else {
+            ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+          }
+
+          ctx.fillStyle = isActive ? c.active : (c[node.type] || c.forte);
+          ctx.globalAlpha = isFraca ? 0.8 : 1;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          if (!isFraca || scale >= 1.5 || isActive || !isNote) {
+            const fs = Math.max(8, 10 / scale);
+            ctx.font = `${isActive ? 700 : 600} ${fs}px Manrope,sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = c.text;
+            ctx.fillText(node.label, node.x, node.y + r + 2 / scale);
+          }
+        })
+        .nodeCanvasObjectMode(() => 'replace')
+        .linkColor(link => getGraphLinkColor(link.type)).linkWidth(link => link.type === 'note-note' ? 1.2 : 1.5)
+        .linkDirectionalParticles(1).linkDirectionalParticleWidth(1.5)
+        .onNodeClick(node => {
+          if (node.nodeKind !== 'note') return;
+          if (notes[node.entityId]?.type === 'forte') {
+            expandedStrongId = expandedStrongId === node.entityId ? null : node.entityId;
+            document.getElementById('btn-collapse-graph').style.display = expandedStrongId ? 'inline-flex' : 'none';
+            updateGraph();
+          }
+          openNote(node.entityId);
+        })
+        .onNodeHover(node => { document.getElementById('graph-canvas-wrap').style.cursor = node ? 'pointer' : 'grab'; })
+        .onBackgroundClick(collapseExpanded)
+        .graphData(data);
+
+      new ResizeObserver(() => {
+        const c = document.getElementById('graph-container');
+        if (graphInstance && c.clientWidth > 0) graphInstance.width(c.clientWidth).height(c.clientHeight);
+      }).observe(document.getElementById('graph-container'));
+    }
+
+    function updateGraph() {
+      if (!graphInstance) return;
+      graphInstance.graphData(buildGraphData());
+      graphInstance.backgroundColor(getColors().bg);
+    }
+
+    function highlightNode(id) {
+      if (graphInstance) graphInstance.nodeColor(n => n.id);
+    }
+
+    function collapseExpanded() {
+      if (!expandedStrongId) return;
+      expandedStrongId = null;
+      document.getElementById('btn-collapse-graph').style.display = 'none';
+      updateGraph();
+    }
+
+    function recenterGraph() {
+      if (graphInstance) graphInstance.zoomToFit(400, 30);
+    }
+
+    function toggleGraph() {
+      const panel = document.getElementById('graph-panel');
+      graphVisible = !graphVisible;
+      panel.classList.toggle('collapsed', !graphVisible);
+      if (graphVisible) setTimeout(() => {
+        const c = document.getElementById('graph-container');
+        if (graphInstance) { graphInstance.width(c.clientWidth).height(c.clientHeight); graphInstance.zoomToFit(400, 20); }
+      }, 350);
+    }
+
+    // ── THEME ───────────────────────────────────────────
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('kg_pub_theme', next);
+      document.getElementById('theme-btn').textContent = next === 'dark' ? '☀' : '☾';
+      if (graphInstance) { updateGraph(); setTimeout(() => graphInstance.zoomToFit(400, 20), 100); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    // ── QUESTÕES MODULE ──────────────────────────────────
+    // ══════════════════════════════════════════════════════
+
+    async function loadAllQuests() {
+      const { data, error } = await sb.from('questoes')
+        .select('id, id_externa, index_quest, texto_apoio, referencia, comando, alternativas, gabarito, ano_enem, tipo, disciplina')
+        .eq('tipo', 'enem')
+        .order('ano_enem', { ascending: false });
+      if (error) { console.error('Erro ao carregar questões:', error); return; }
+      allQuests = data || [];
+      filteredQuests = [...allQuests];
+    }
+
+    function renderQuestSidebar() {
+      const list = document.getElementById('quests-list');
+      if (!list) return;
+
+      // Group by year
+      const byYear = {};
+      filteredQuests.forEach(q => {
+        const y = q.ano_enem || '?';
+        if (!byYear[y]) byYear[y] = [];
+        byYear[y].push(q);
+      });
+
+      const years = Object.keys(byYear).sort((a, b) => b - a);
+
+      if (years.length === 0) {
+        list.innerHTML = '<div style="padding:1.4rem;text-align:center;color:var(--text-muted);font-size:1.1rem">nenhuma questão encontrada</div>';
+        return;
+      }
+
+      let html = '';
+      years.forEach(y => {
+        html += `<div style="padding:0.6rem 2rem 0.2rem;font-size:1.4rem;font-weight:800;color:var(--text-muted);letter-spacing:0.03em">enem ${y}</div>`;
+        byYear[y].forEach(q => {
+          const active = currentQuest && currentQuest.id === q.id ? 'active' : '';
+          const label = q.id_externa || q.id;
+          const preview = (q.texto_apoio || q.comando || '').replace(/[*#!\[\]()]/g, '').slice(0, 60);
+          html += `<div class="note-item ${active}" onclick="openQuest('${q.id}')">
+            <div class="note-item-title">${label}</div>
+            <div class="note-item-preview">${preview}</div>
+          </div>`;
+        });
+      });
+      list.innerHTML = html;
+    }
+
+    function filterQuests(q) {
+      questSearchQuery = q.trim().toLowerCase();
+      if (!questSearchQuery) {
+        filteredQuests = [...allQuests];
+      } else {
+        filteredQuests = allQuests.filter(quest => {
+          const yearMatch = String(quest.ano_enem || '').includes(questSearchQuery);
+          const codeMatch = (quest.id_externa || '').toLowerCase().includes(questSearchQuery);
+          const textMatch = `${quest.texto_apoio} ${quest.comando} ${quest.referencia}`.toLowerCase().includes(questSearchQuery);
+          return yearMatch || codeMatch || textMatch;
+        });
+      }
+      renderQuestSidebar();
+    }
+
+    function openQuest(id) {
+      if (!currentUser) {
+        pendingQuestId = id;
+        showLoginOverlay();
+        return;
+      }
+      const quest = allQuests.find(q => q.id === id);
+      if (!quest) return;
+      currentQuest = quest;
+      questLocked = false;
+      // currentNoteId = null; // Mantemos a nota pai como contexto adicional
+
+      // Hide note-view and empty-state, show quest-view
+      document.getElementById('empty-state').style.display = 'none';
+      document.getElementById('note-view').style.display = 'none';
+      document.getElementById('quest-view').style.display = 'flex';
+      updateChatContext();
+
+      const yearStr = (quest.ano_enem || '').toString().toLowerCase();
+      const codeStr = (quest.id_externa || '').toLowerCase();
+      const displayTitle = yearStr ? `enem ${yearStr}` : (codeStr || 'questão');
+      const titleEl = document.getElementById('quest-title-display');
+      titleEl.innerHTML = '<span>' + displayTitle + '</span>'
+        + '<button class="btn-quest-stats" onclick="showQuestGlobalStats()">\uD83D\uDCCA estat\u00edsticas</button>';
+
+      // Render content from structured columns
+      const contentEl = document.getElementById('quest-content');
+      let html = '';
+      if (quest.texto_apoio) {
+        // Force 1.4rem and no lowercase for support text
+        html += `<div style="font-size:1.4rem; line-height:1.7; text-transform:none !important;">
+          ${marked.parse(quest.texto_apoio.replace(/\*\*/g, ''))}
+        </div>`;
+      }
+
+      if (quest.referencia) {
+        // Force 1rem, right-aligned, italic for reference
+        html += `<div class="quest-reference" style="text-transform:none !important;">
+          ${marked.parse(quest.referencia.replace(/\*\*/g, ''))}
+        </div>`;
+      }
+
+      if (quest.comando) {
+        // Force 1.4rem and no lowercase for command
+        html += `<div class="quest-command" style="text-transform:none !important;">
+          ${marked.parse(quest.comando.replace(/\*\*/g, ''))}
+        </div>`;
+      }
+
+      contentEl.innerHTML = html;
+
+      // Render clickable alternatives
+      const altContainer = document.getElementById('quest-alternatives-container');
+      const altLines = (quest.alternativas || '').split('\n');
+      const altRegex = /^\*\*([A-E])\)\*\*\s*(.*)/;
+      const alternatives = [];
+
+      altLines.forEach(line => {
+        const m = line.match(altRegex);
+        if (m) {
+          alternatives.push({ letter: m[1], text: m[2].trim() });
+        }
+      });
+
+      altContainer.innerHTML = alternatives.map(alt =>
+        `<button class="quest-option" data-letter="${alt.letter}" onclick="handleQuestAnswer('${alt.letter}')">
+          <span class="letter">${alt.letter})</span>
+          <span>${alt.text}</span>
+        </button>`
+      ).join('');
+
+      // Hide popup
+      document.getElementById('quest-feedback-popup').classList.remove('show');
+
+      renderSidebar();
+      renderQuestSidebar();
+    }
+
+    function handleQuestAnswer(letter) {
+      if (!currentQuest || questLocked) return;
+      questLocked = true;
+
+      const correct = currentQuest.gabarito;
+      const isCorrect = letter.toUpperCase() === correct?.toUpperCase();
+
+      // Highlight the clicked button
+      const buttons = document.querySelectorAll('#quest-alternatives-container .quest-option');
+      buttons.forEach(btn => {
+        btn.style.pointerEvents = 'none';
+        if (btn.dataset.letter === letter) {
+          btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+        }
+      });
+
+      // Save response to Supabase
+      saveQuestResponse(letter, isCorrect);
+
+      if (isCorrect) {
+        // Show correct answer 
+        setTimeout(() => {
+          const correctBtn = [...buttons].find(b => b.dataset.letter === correct);
+          if (correctBtn) correctBtn.classList.add('correct');
+        }, 300);
+      } else {
+        // Show popup after a beat
+        setTimeout(() => {
+          document.getElementById('quest-feedback-popup').classList.add('show');
+        }, 400);
+      }
+    }
+
+    function resetQuestAttempt() {
+      if (!currentQuest) return;
+      questLocked = false;
+      document.getElementById('quest-feedback-popup').classList.remove('show');
+
+      const buttons = document.querySelectorAll('#quest-alternatives-container .quest-option');
+      buttons.forEach(btn => {
+        btn.classList.remove('correct', 'incorrect');
+        btn.style.pointerEvents = '';
+      });
+    }
+
+    function showQuestAnswer() {
+      if (!currentQuest) return;
+      document.getElementById('quest-feedback-popup').classList.remove('show');
+
+      const correct = currentQuest.gabarito;
+      const buttons = document.querySelectorAll('#quest-alternatives-container .quest-option');
+      buttons.forEach(btn => {
+        btn.classList.remove('incorrect');
+        btn.style.pointerEvents = 'none';
+        if (btn.dataset.letter === correct) {
+          btn.classList.add('correct');
+        }
+      });
+    }
+
+    function loadRandomQuest() {
+      if (allQuests.length === 0) return;
+      const pool = filteredQuests.length > 0 ? filteredQuests : allQuests;
+      const rand = pool[Math.floor(Math.random() * pool.length)];
+      openQuest(rand.id);
+    }
+
+    async function saveQuestResponse(letter, acertou) {
+      if (!sb || !currentQuest) return;
+      try {
+        await sb.from('respostas_questoes').insert({
+          questao_id: currentQuest.id,
+          aluno_id: currentUser.isAnon ? null : currentUser.id,
+          codigo_externo: currentQuest.id_externa || null,
+          resposta_dada: letter,
+          acertou: acertou,
+        });
+      } catch (e) {
+        console.error('Erro ao salvar resposta:', e);
+      }
+    }
+
+    // ══════════════════════════════════════════════════════
+    // ── CHATBOT MODULE ──────────────────────────────────
+    // ══════════════════════════════════════════════════════
+
+    let chatOpen = false;
+    let chatLastContextKey = null; // track context changes
+    let chatRealtimeChannel = null;
+    let chatPendingRequest = null;
+    const CHAT_RESPONSE_FAST_POLL_MS = 500;
+    const CHAT_RESPONSE_SLOW_POLL_MS = 1000;
+    const CHAT_RESPONSE_FAST_WINDOW_MS = 10000;
+    const CHAT_RESPONSE_TIMEOUT_MS = 30000;
+
+    function getChatContextKey(ctx) {
+      return ctx ? `${ctx.tipo}:${ctx.id}` : null;
+    }
+
+    function initChatRealtimeChannel() {
+      if (!sb || chatRealtimeChannel) return;
+
+      chatRealtimeChannel = sb.channel('chat-respostas-live')
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_respostas'
+        }, payload => {
+          handleRealtimeChatResponse(payload.new, 'INSERT');
+        })
+        .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'chat_respostas'
+        }, payload => {
+          handleRealtimeChatResponse(payload.new, 'UPDATE');
+        })
+        .subscribe(status => {
+          console.log('📡 Canal global do chat:', status);
+        });
+    }
+
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      document.getElementById('chat-fab').classList.toggle('open', chatOpen);
+      document.getElementById('chat-box').classList.toggle('visible', chatOpen);
+      if (chatOpen) {
+        updateChatContext();
+        document.getElementById('chat-input').focus();
+      }
+    }
+
+    function getChatContext() {
+      const noteCtx = (currentNoteId && notes[currentNoteId]) ? {
+        id: currentNoteId,
+        titulo: notes[currentNoteId].title || 'sem título'
+      } : null;
+
+      if (currentQuest) {
+        const yearStr = currentQuest.ano_enem ? String(currentQuest.ano_enem).toLowerCase() : '';
+        const codeStr = (currentQuest.id_externa || '').toLowerCase();
+        const titulo = yearStr ? `enem ${yearStr}` : (codeStr || 'questão');
+        return {
+          tipo: 'questao',
+          id: currentQuest.id,
+          id_externa: currentQuest.id_externa || '',
+          titulo: titulo,
+          texto_base: currentQuest.texto_apoio || '',
+          comando: currentQuest.comando || '',
+          alternativas: currentQuest.alternativas || '',
+          alternativa_correta: currentQuest.gabarito || '',
+          nota_id: noteCtx ? noteCtx.id : null,
+          nota_titulo: noteCtx ? noteCtx.titulo : null
+        };
+      }
+      if (noteCtx) {
+        return {
+          tipo: 'nota',
+          id: noteCtx.id,
+          titulo: noteCtx.titulo,
+          texto_base: '',
+          comando: '',
+          alternativas: '',
+          alternativa_correta: '',
+          nota_id: noteCtx.id,
+          nota_titulo: noteCtx.titulo
+        };
+      }
+      return null;
+    }
+
+    function updateChatContext() {
+      const ctx = getChatContext();
+      const label = document.getElementById('chat-context-label');
+      if (ctx) {
+        label.textContent = `${ctx.tipo}: ${ctx.titulo}`;
+        const newKey = getChatContextKey(ctx);
+        if (newKey !== chatLastContextKey) {
+          chatLastContextKey = newKey;
+          loadChatHistory(ctx);
+        }
+      } else {
+        label.textContent = 'nenhum conteúdo selecionado';
+        if (chatLastContextKey !== null) {
+          chatLastContextKey = null;
+          clearChatMessages();
+        }
+      }
+    }
+
+    function clearChatMessages() {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = `
+        <div class="chat-empty">
+          <span class="chat-empty-icon">💬</span>
+          <span>faça uma pergunta sobre a nota ou questão aberta</span>
+        </div>`;
+    }
+
+    function getChatHistoryGroupKey(row) {
+      if (row.requisicao_id) return `req:${row.requisicao_id}`;
+      return [
+        row.contexto_tipo || '',
+        row.contexto_id || '',
+        row.pergunta || '',
+        String(row.created_at || '').slice(0, 16)
+      ].join('|');
+    }
+
+    function mergeChatHistoryRows(rows) {
+      const grouped = new Map();
+
+      rows.forEach(row => {
+        const key = getChatHistoryGroupKey(row);
+        const createdAt = row.created_at || '';
+        const respondedAt = row.respondido_at || row.created_at || '';
+
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            pergunta: '',
+            resposta: '',
+            firstCreatedAt: createdAt,
+            lastResponseAt: respondedAt
+          });
+        }
+
+        const item = grouped.get(key);
+
+        if (row.pergunta && !item.pergunta) {
+          item.pergunta = row.pergunta;
+        }
+
+        if (createdAt && (!item.firstCreatedAt || new Date(createdAt) < new Date(item.firstCreatedAt))) {
+          item.firstCreatedAt = createdAt;
+        }
+
+        if (row.resposta && (!item.resposta || new Date(respondedAt) >= new Date(item.lastResponseAt || respondedAt))) {
+          item.resposta = row.resposta;
+          item.lastResponseAt = respondedAt;
+        }
+      });
+
+      return [...grouped.values()].sort((a, b) => new Date(a.firstCreatedAt || 0) - new Date(b.firstCreatedAt || 0));
+    }
+
+    async function loadChatHistory(ctx) {
+      if (!sb || !ctx) return;
+      const container = document.getElementById('chat-messages');
+      const requestedContextKey = getChatContextKey(ctx);
+      container.innerHTML = '';
+
+      try {
+        const contextIds = [normalizeChatValue(ctx.id)].filter(Boolean);
+        const externalId = normalizeChatValue(ctx.id_externa);
+        if (externalId && !contextIds.includes(externalId)) {
+          contextIds.push(externalId);
+        }
+
+        if (ctx.tipo === 'questao') {
+          const resolvedQuest = await resolveQuestChatPayload(ctx);
+          if (resolvedQuest.contextoId && !contextIds.includes(resolvedQuest.contextoId)) {
+            contextIds.push(resolvedQuest.contextoId);
+          }
+        }
+
+        let historyQuery = sb.from('chat_respostas')
+          .select('*')
+          .eq('contexto_tipo', ctx.tipo);
+
+        if (contextIds.length > 1) {
+          historyQuery = historyQuery.in('contexto_id', contextIds);
+        } else {
+          historyQuery = historyQuery.eq('contexto_id', contextIds[0] || '');
+        }
+
+        const { data, error } = await historyQuery
+          .order('created_at', { ascending: true })
+          .limit(50);
+
+        if (error) { console.error('Erro ao carregar histórico chat:', error); }
+        if (requestedContextKey !== getChatContextKey(getChatContext())) return;
+
+        if (!data || data.length === 0) {
+          clearChatMessages();
+          appendPendingChatUiForContext(ctx);
+          return;
+        }
+
+        mergeChatHistoryRows(data).forEach(msg => {
+          if (msg.pergunta) renderChatBubble(msg.pergunta, 'user');
+          if (msg.resposta) renderChatBubble(msg.resposta, 'bot');
+        });
+        appendPendingChatUiForContext(ctx);
+        scrollChatToBottom();
+      } catch (e) {
+        console.error('Erro no histórico chat:', e);
+        if (requestedContextKey !== getChatContextKey(getChatContext())) return;
+        clearChatMessages();
+        appendPendingChatUiForContext(ctx);
+      }
+    }
+
+    function renderChatBubble(text, type, options = {}) {
+      const container = document.getElementById('chat-messages');
+      // Remove empty state if present
+      const empty = container.querySelector('.chat-empty');
+      if (empty) empty.remove();
+
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${type}`;
+      if (options.requestId) {
+        bubble.dataset.requestId = options.requestId;
+      }
+      if (type === 'bot') {
+        bubble.innerHTML = marked.parse(text);
+      } else {
+        bubble.textContent = text;
+      }
+      container.appendChild(bubble);
+    }
+
+    function showTypingIndicator(requestId = 'pending') {
+      const container = document.getElementById('chat-messages');
+      const empty = container.querySelector('.chat-empty');
+      if (empty) empty.remove();
+
+      const indicatorId = `chat-typing-indicator-${requestId}`;
+      const existing = document.getElementById(indicatorId);
+      if (existing) existing.remove();
+
+      const typing = document.createElement('div');
+      typing.className = 'chat-typing';
+      typing.id = indicatorId;
+      typing.dataset.requestId = requestId;
+      typing.innerHTML = '<span></span><span></span><span></span>';
+      container.appendChild(typing);
+      scrollChatToBottom();
+    }
+
+    function removeTypingIndicator(requestId = null) {
+      if (requestId) {
+        const el = document.getElementById(`chat-typing-indicator-${requestId}`);
+        if (el) el.remove();
+        return;
+      }
+      document.querySelectorAll('.chat-typing').forEach(el => el.remove());
+    }
+
+    function scrollChatToBottom() {
+      const container = document.getElementById('chat-messages');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function clearPendingChatTimers(request = chatPendingRequest) {
+      if (!request) return;
+      if (request.pollTimerId) {
+        clearTimeout(request.pollTimerId);
+        request.pollTimerId = null;
+      }
+      if (request.timeoutTimerId) {
+        clearTimeout(request.timeoutTimerId);
+        request.timeoutTimerId = null;
+      }
+    }
+
+    function closeChatResponseListener() {
+      clearPendingChatTimers(chatPendingRequest);
+      chatPendingRequest = null;
+    }
+
+    function appendPendingChatUiForContext(ctx) {
+      if (!chatPendingRequest || chatPendingRequest.resolved) return;
+      if (getChatContextKey(ctx) !== chatPendingRequest.contextKey) return;
+
+      const requestId = chatPendingRequest.requisicaoId;
+      const questionSelector = `.chat-bubble.user[data-request-id="${requestId}"]`;
+      if (!document.querySelector(questionSelector)) {
+        renderChatBubble(chatPendingRequest.pergunta, 'user', { requestId });
+      }
+
+      if (!document.getElementById(`chat-typing-indicator-${requestId}`)) {
+        showTypingIndicator(requestId);
+      }
+    }
+
+    function tagLatestPendingUserBubble(requestId, pergunta) {
+      const bubbles = [...document.querySelectorAll('.chat-bubble.user')];
+      const bubble = bubbles.reverse().find(item => !item.dataset.requestId && item.textContent === pergunta);
+      if (bubble) {
+        bubble.dataset.requestId = requestId;
+        return;
+      }
+      renderChatBubble(pergunta, 'user', { requestId });
+    }
+
+    function handleRealtimeChatResponse(row, eventType) {
+      if (!row || !chatPendingRequest) return;
+      if (normalizeChatValue(row.requisicao_id) !== normalizeChatValue(chatPendingRequest.requisicaoId)) return;
+      if (!row.resposta || !String(row.resposta).trim()) {
+        console.log(`📭 Evento ${eventType} sem resposta final para a requisição ${row.requisicao_id}`);
+        return;
+      }
+      console.log(`⚡ Resposta recebida via ${eventType} para a requisição ${row.requisicao_id}`);
+      consumeChatResponseRow(row, eventType);
+    }
+
+    function getNextChatPollDelay(startedAt) {
+      const elapsed = Date.now() - startedAt;
+      return elapsed < CHAT_RESPONSE_FAST_WINDOW_MS
+        ? CHAT_RESPONSE_FAST_POLL_MS
+        : CHAT_RESPONSE_SLOW_POLL_MS;
+    }
+
+    function scheduleNextChatPoll(request) {
+      if (!request || request.resolved) return;
+      if (request.pollTimerId) {
+        clearTimeout(request.pollTimerId);
+        request.pollTimerId = null;
+      }
+      request.pollTimerId = setTimeout(() => {
+        pollPendingChatResponse(request.requisicaoId);
+      }, getNextChatPollDelay(request.startedAt));
+    }
+
+    function handlePendingChatTimeout(requisicaoId) {
+      if (!chatPendingRequest) return;
+      if (normalizeChatValue(chatPendingRequest.requisicaoId) !== normalizeChatValue(requisicaoId)) return;
+      if (chatPendingRequest.resolved) return;
+
+      clearPendingChatTimers(chatPendingRequest);
+      removeTypingIndicator(requisicaoId);
+
+      const currentContextKey = getChatContextKey(getChatContext());
+      if (currentContextKey === chatPendingRequest.contextKey) {
+        renderChatBubble('o assistente demorou muito para responder. tente novamente.', 'bot');
+        scrollChatToBottom();
+      }
+
+      chatPendingRequest = null;
+    }
+
+    async function fetchLatestChatResponseByRequest(requisicaoId) {
+      const { data, error } = await sb.from('chat_respostas')
+        .select('id,requisicao_id,pergunta,resposta,created_at,respondido_at')
+        .eq('requisicao_id', requisicaoId)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        console.error('Erro ao buscar resposta do chat:', error);
+        return null;
+      }
+
+      return (data || []).find(row => row.resposta && String(row.resposta).trim()) || null;
+    }
+
+    async function pollPendingChatResponse(requisicaoId) {
+      if (!chatPendingRequest) return;
+      if (normalizeChatValue(chatPendingRequest.requisicaoId) !== normalizeChatValue(requisicaoId)) return;
+      if (chatPendingRequest.resolved) return;
+
+      const row = await fetchLatestChatResponseByRequest(requisicaoId);
+      if (consumeChatResponseRow(row, 'polling')) return;
+
+      if (!chatPendingRequest || chatPendingRequest.resolved) return;
+      if (Date.now() - chatPendingRequest.startedAt >= CHAT_RESPONSE_TIMEOUT_MS) {
+        handlePendingChatTimeout(requisicaoId);
+        return;
+      }
+
+      scheduleNextChatPoll(chatPendingRequest);
+    }
+
+    function startWaitingForChatResponse(request) {
+      clearPendingChatTimers(request);
+      request.timeoutTimerId = setTimeout(() => {
+        handlePendingChatTimeout(request.requisicaoId);
+      }, CHAT_RESPONSE_TIMEOUT_MS);
+      chatPendingRequest = request;
+      pollPendingChatResponse(request.requisicaoId);
+    }
+
+    function consumeChatResponseRow(row, source = 'unknown') {
+      if (!row || !row.resposta || !String(row.resposta).trim()) return false;
+      if (!chatPendingRequest) return false;
+      if (normalizeChatValue(chatPendingRequest.requisicaoId) !== normalizeChatValue(row.requisicao_id)) return false;
+      if (chatPendingRequest.resolved) return false;
+
+      console.log(`📦 Consumindo resposta via ${source} para a requisição ${row.requisicao_id}`);
+      chatPendingRequest.resolved = true;
+      clearPendingChatTimers(chatPendingRequest);
+      removeTypingIndicator(chatPendingRequest.requisicaoId);
+
+      const currentContextKey = getChatContextKey(getChatContext());
+      if (currentContextKey === chatPendingRequest.contextKey) {
+        renderChatBubble(row.resposta, 'bot', { requestId: row.requisicao_id });
+        scrollChatToBottom();
+      }
+
+      chatPendingRequest = null;
+      return true;
+    }
+
+    function normalizeChatValue(value) {
+      if (value == null) return '';
+      return typeof value === 'string' ? value : String(value);
+    }
+
+    async function resolveQuestChatPayload(ctx) {
+      const fallbackPayload = {
+        contextoId: normalizeChatValue(ctx.id),
+        textoBase: normalizeChatValue(ctx.texto_base),
+        comando: normalizeChatValue(ctx.comando),
+        alternativas: normalizeChatValue(ctx.alternativas),
+        alternativaCorreta: normalizeChatValue(ctx.alternativa_correta)
+      };
+
+      const idsToTry = [];
+      if (fallbackPayload.contextoId) {
+        idsToTry.push({ column: 'id', value: fallbackPayload.contextoId });
+      }
+
+      const externalId = normalizeChatValue(ctx.id_externa);
+      if (externalId && !idsToTry.some(item => item.column === 'id_externa' && item.value === externalId)) {
+        idsToTry.push({ column: 'id_externa', value: externalId });
+      }
+
+      let lastError = null;
+
+      for (const attempt of idsToTry) {
+        const { data, error } = await sb.from('questoes')
+          .select('id, id_externa, texto_apoio, comando, alternativas, gabarito')
+          .eq(attempt.column, attempt.value)
+          .maybeSingle();
+
+        if (error) {
+          lastError = error;
+          console.warn(`Erro ao buscar questão para o chat por ${attempt.column}:`, error);
+          continue;
+        }
+
+        if (data) {
+          return {
+            contextoId: normalizeChatValue(data.id) || fallbackPayload.contextoId,
+            textoBase: normalizeChatValue(data.texto_apoio) || fallbackPayload.textoBase,
+            comando: normalizeChatValue(data.comando) || fallbackPayload.comando,
+            alternativas: normalizeChatValue(data.alternativas) || fallbackPayload.alternativas,
+            alternativaCorreta: normalizeChatValue(data.gabarito) || fallbackPayload.alternativaCorreta,
+            foundInDb: true,
+            hasContent: true
+          };
+        }
+      }
+
+      const hasFallbackContent = Boolean(
+        fallbackPayload.textoBase ||
+        fallbackPayload.comando ||
+        fallbackPayload.alternativas ||
+        fallbackPayload.alternativaCorreta
+      );
+
+      console.warn('Questão não encontrada no banco para enriquecer o chat.', {
+        ids_tentados: idsToTry,
+        ultimo_erro: lastError
+      });
+
+      return {
+        ...fallbackPayload,
+        foundInDb: false,
+        hasContent: hasFallbackContent
+      };
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const perguntaOriginal = input.value.trim();
+      if (!perguntaOriginal) return;
+
+      const ctx = getChatContext();
+      if (!ctx) {
+        renderChatBubble('abra uma nota ou questão antes de perguntar.', 'bot');
+        scrollChatToBottom();
+        return;
+      }
+
+      if (chatPendingRequest && !chatPendingRequest.resolved) {
+        renderChatBubble('aguarde a resposta anterior antes de enviar outra pergunta.', 'bot');
+        scrollChatToBottom();
+        return;
+      }
+
+      let contextoId = normalizeChatValue(ctx.id);
+      let textoBase = normalizeChatValue(ctx.texto_base);
+      let comando = normalizeChatValue(ctx.comando);
+      let alternativas = normalizeChatValue(ctx.alternativas);
+      let gabarito = normalizeChatValue(ctx.alternativa_correta);
+
+      // Bloqueia o botão durante o envio
+      document.getElementById('chat-send-btn').disabled = true;
+
+      try {
+        if (ctx.tipo === 'questao') {
+          const resolvedQuest = await resolveQuestChatPayload(ctx);
+          contextoId = resolvedQuest.contextoId;
+          textoBase = resolvedQuest.textoBase;
+          comando = resolvedQuest.comando;
+          alternativas = resolvedQuest.alternativas;
+          gabarito = resolvedQuest.alternativaCorreta;
+
+          if (!resolvedQuest.foundInDb && !resolvedQuest.hasContent) {
+            throw new Error(`Questão ${ctx.id} não encontrada na tabela questoes para envio ao chat.`);
+          }
+        }
+
+        const alunoId = currentUser && !currentUser.isAnon ? currentUser.id : 'anon';
+        const alunoNome = currentUser ? currentUser.nome || 'anônimo' : 'anônimo';
+        const contextKey = getChatContextKey(ctx);
+
+        // Mostra mensagem do usuário e indicador na UI
+        renderChatBubble(perguntaOriginal, 'user');
+        showTypingIndicator('pending');
+        scrollChatToBottom();
+
+        // 1. Inserir na tabela de requisições (Com pesquisa real do conteúdo)
+        const { data: reqData, error: reqError } = await sb.from('chat_requisicoes').insert({
+          aluno_id: alunoId,
+          aluno_nome: alunoNome,
+          contexto_tipo: ctx.tipo,
+          contexto_id: contextoId,
+          contexto_titulo: ctx.titulo,
+          contexto_nota_id: ctx.nota_id,
+          contexto_nota_titulo: ctx.nota_titulo,
+          texto_base: textoBase,
+          comando: comando,
+          alternativas: alternativas,
+          alternativa_correta: gabarito,
+          pergunta: perguntaOriginal
+        }).select('id').single();
+
+        if (reqError) {
+          console.error('Erro em chat_requisicoes:', reqError);
+          throw reqError;
+        }
+
+        const requisicaoId = reqData.id;
+        tagLatestPendingUserBubble(requisicaoId, perguntaOriginal);
+
+        // Limpa o input apenas após sucesso no banco
+        input.value = '';
+
+        // 2. Registrar espera local e iniciar busca imediata + polling progressivo
+        removeTypingIndicator('pending');
+        showTypingIndicator(requisicaoId);
+        startWaitingForChatResponse({
+          requisicaoId,
+          startedAt: Date.now(),
+          resolved: false,
+          contextKey,
+          pergunta: perguntaOriginal,
+          pollTimerId: null,
+          timeoutTimerId: null
+        });
+
+      } catch (e) {
+        console.error('Erro completo no chat:', e);
+        removeTypingIndicator();
+        renderChatBubble('erro ao enviar a pergunta. verifique o console.', 'bot');
+        scrollChatToBottom();
+      } finally {
+        document.getElementById('chat-send-btn').disabled = false;
+      }
+    }
+
+    init();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>humboldt - notas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── LOCAL TOKENS ── */
+    :root {
+      --orange: #FF853E;
+      --orange-text: #C05E1F;
+      --teal: #0D9E8A;
+      --sidebar-w: 26rem;
+      --header-h: 5.2rem;
+      --pad: 2rem;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      font-size: 10px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      text-transform: lowercase;
+    }
+
+    /* ── TOPBAR ── */
+    #topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 0 var(--pad);
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #topbar-logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    #topbar-logo svg {
+      width: 2rem;
+      height: 2rem;
+      opacity: 0.7;
+    }
+
+    .tbtn {
+      height: 3.4rem;
+      padding: 0 1.4rem;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #2b323b;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .tbtn:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    .tbtn.primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .tbtn.primary:hover {
+      opacity: 0.82;
+    }
+
+    #topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    #note-count {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    #theme-btn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: #2b323b;
+      width: 3.4rem;
+      height: 3.4rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s;
+      font-size: 1.4rem;
+    }
+
+    #theme-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+    }
+
+    /* ── LAYOUT ── */
+    #app {
+      display: flex;
+      height: 100vh;
+      padding-top: var(--header-h);
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      height: 100%;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #sidebar-header {
+      padding: 1.4rem var(--pad) 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    #sidebar-search {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.1rem;
+      padding: 0.6rem 1.2rem;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    #sidebar-search:focus {
+      border-color: var(--orange);
+    }
+
+    #sidebar-search::placeholder {
+      color: var(--text-muted);
+    }
+
+    #notes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.8rem 0;
+    }
+
+    #notes-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #notes-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    .note-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 0.9rem var(--pad);
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+    }
+
+    .note-item:hover {
+      background: var(--surface2);
+    }
+
+    .note-item.active {
+      background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+      border-left-color: var(--orange);
+    }
+
+    .note-item-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .note-item-preview {
+      font-size: 1rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .note-item-date {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .note-tag {
+      font-size: 0.85rem;
+      padding: 0.1rem 0.6rem;
+      background: var(--surface2);
+      border-radius: 99px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* note type dots in sidebar */
+    .type-dot {
+      display: inline-block;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .type-dot.forte {
+      background: var(--orange);
+    }
+
+    .type-dot.fraca {
+      background: var(--teal);
+    }
+
+    #sidebar-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      text-align: center;
+    }
+
+    /* ── EDITOR AREA ── */
+    #editor-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    #editor-toolbar {
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+
+    #note-title-input {
+      flex: 1;
+      background: #ffffff;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      outline: none;
+      min-width: 0;
+    }
+
+    #note-title-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .tool-sep {
+      width: 1px;
+      height: 2rem;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .ebtn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: #2b323b;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.4rem 0.8rem;
+      border-radius: 99px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .ebtn:hover {
+      border-color: var(--orange);
+      color: var(--orange-text);
+      background: #ffffff;
+    }
+
+    .ebtn.active {
+      background: #eeeeee;
+      color: var(--orange-text);
+    }
+
+    .ebtn.danger:hover {
+      color: #e05555;
+    }
+
+    /* ── NOTE TYPE TOGGLE ── */
+    #type-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .type-opt {
+      padding: 0.3rem 1rem;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: #ffffff;
+      color: #2b323b;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .type-opt.selected-forte {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .type-opt.selected-fraca {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    /* ── EDITOR / PREVIEW SPLIT ── */
+    #editor-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    #editor-pane,
+    #preview-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2.4rem;
+    }
+
+    #editor-pane::-webkit-scrollbar,
+    #preview-pane::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #editor-pane::-webkit-scrollbar-thumb,
+    #preview-pane::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    #editor-pane {
+      border-right: 1px solid var(--border);
+    }
+
+    #note-editor {
+      width: 100%;
+      height: 100%;
+      min-height: 40rem;
+      background: #ffffff;
+      border: none;
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.3rem;
+      line-height: 1.8;
+      resize: none;
+      outline: none;
+    }
+
+    #preview-pane {
+      background: #ffffff;
+    }
+    [data-theme="dark"] #preview-pane {
+      background: #2b2b2b;
+    }
+
+    /* ── MARKDOWN PREVIEW ── */
+    #preview-content {
+      max-width: 68rem;
+    }
+
+    #preview-content h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      margin-bottom: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    #preview-content h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin: 2rem 0 1rem;
+    }
+
+    #preview-content h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 1.6rem 0 0.8rem;
+    }
+
+    #preview-content p {
+      font-size: 1.3rem;
+      line-height: 1.75;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content ul,
+    #preview-content ol {
+      margin: 0 0 1.2rem 2rem;
+    }
+
+    #preview-content li {
+      font-size: 1.3rem;
+      line-height: 1.7;
+      margin-bottom: 0.4rem;
+    }
+
+    #preview-content code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.1rem;
+      background: var(--surface2);
+      padding: 0.1em 0.4em;
+    }
+
+    #preview-content pre {
+      background: var(--surface2);
+      padding: 1.2rem;
+      overflow-x: auto;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content blockquote {
+      border-left: 3px solid var(--orange);
+      padding-left: 1.6rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 1.2rem;
+    }
+
+    #preview-content strong {
+      font-weight: 700;
+    }
+
+    #preview-content em {
+      font-style: italic;
+    }
+
+    #preview-content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    /* Wikilinks */
+    .wikilink {
+      color: var(--orange-text);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+
+    .wikilink:hover {
+      opacity: 0.75;
+    }
+
+    .wikilink.broken {
+      color: var(--text-muted);
+      text-decoration-color: var(--text-muted);
+    }
+
+    /* ── EMPTY STATE ── */
+    #empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6rem;
+      color: var(--text-muted);
+      padding: 4rem;
+    }
+
+    #empty-state svg {
+      opacity: 0.2;
+    }
+
+    #empty-state h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text);
+      opacity: 0.4;
+    }
+
+    #empty-state p {
+      font-size: 1.2rem;
+      text-align: center;
+      max-width: 40rem;
+    }
+
+    /* ── GRAPH PANEL ── */
+    #graph-panel {
+      width: 25vw;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      transition: width 0.3s ease;
+      overflow: hidden;
+    }
+
+    #graph-panel.collapsed {
+      width: 0;
+      border-left: none;
+    }
+
+    #graph-header {
+      padding: 1rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+
+    #graph-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex: 1;
+      letter-spacing: -0.02rem;
+    }
+
+    /* graph legend */
+    #graph-legend {
+      display: flex;
+      gap: 1.2rem;
+      padding: 0.6rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 0.8rem;
+      height: 0.8rem;
+      border-radius: 50%;
+    }
+
+    .legend-dot.forte {
+      background: var(--orange);
+    }
+
+    .legend-dot.fraca {
+      background: var(--teal);
+    }
+
+    #graph-container {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    #graph-canvas-wrap {
+      width: 100%;
+      height: 100%;
+    }
+
+    #graph-info {
+      padding: 1.2rem 1.4rem;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      display: none;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    #graph-info.visible {
+      display: flex;
+    }
+
+    #graph-info-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    #graph-info-stats {
+      font-size: 1rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1.2rem;
+    }
+
+    #graph-expand-hint {
+      font-size: 1rem;
+      color: var(--teal);
+      font-weight: 600;
+      display: none;
+    }
+
+    /* ── BACKLINKS ── */
+    #backlinks-bar {
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+      padding: 1rem 2.4rem;
+      flex-shrink: 0;
+    }
+
+    #backlinks-bar.visible {
+      display: flex;
+    }
+
+    #backlinks-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    #backlinks-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .backlink-chip {
+      font-size: 1rem;
+      padding: 0.2rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--orange-text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .backlink-chip:hover {
+      border-color: var(--orange);
+      background: color-mix(in srgb, var(--orange) 8%, transparent);
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 3rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 1.2rem;
+      font-weight: 600;
+      padding: 1rem 2rem;
+      border-radius: 99px;
+      z-index: 999;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── MODAL ── */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      backdrop-filter: blur(4px);
+    }
+
+    #modal-overlay.open {
+      display: flex;
+    }
+
+    #modal {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 2.4rem;
+      width: 36rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+
+    #modal h3 {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    #modal p {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+    }
+
+    #modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+
+    .modal-btn {
+      padding: 0.8rem 1.6rem;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #2b323b;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .modal-btn:hover {
+      background: #f5f6f7;
+    }
+
+    .modal-btn.danger {
+      background: #e05555;
+      color: white;
+      border-color: #e05555;
+    }
+
+    .modal-btn.danger:hover {
+      opacity: 0.85;
+    }
+
+    /* ── UNSAVED DOT ── */
+    .unsaved-dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: var(--orange);
+      flex-shrink: 0;
+    }
+
+    /* ── RESIZE HANDLE ── */
+    #resize-handle {
+      width: 4px;
+      cursor: col-resize;
+      background: #ffffff;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    #resize-handle:hover {
+      background: var(--orange);
+    }
+
+    /* ── VÍNCULOS BAR ── */
+    #vinculos-bar {
+      border-top: 1px solid var(--border);
+      background: var(--surface2);
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1.4rem 2.4rem;
+      flex-shrink: 0;
+    }
+
+    #vinculos-bar.visible {
+      display: flex;
+    }
+
+    #vinculos-bar-header {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.4rem;
+    }
+
+    #vinculos-bar-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      flex: 1;
+    }
+
+    #sb-status-dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    #sb-status-dot.ok {
+      background: var(--teal);
+    }
+
+    #sb-status-dot.err {
+      background: #e05555;
+    }
+
+    .vinculos-content {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .vinculos-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 1.6rem;
+    }
+
+    .vchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.25rem 0.5rem 0.25rem 0.8rem;
+      border: 1px solid transparent;
+      border-radius: 99px;
+      white-space: nowrap;
+      max-width: 28rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vchip.aula {
+      background: rgba(120, 174, 218, 0.1);
+      border-color: rgba(120, 174, 218, 0.35);
+      color: #3a6b8f;
+    }
+
+    [data-theme="dark"] .vchip.aula {
+      color: #78aeda;
+    }
+
+    .vchip.expectativa {
+      background: rgba(13, 158, 138, 0.08);
+      border-color: rgba(13, 158, 138, 0.3);
+      color: var(--teal);
+    }
+
+    .vchip-x {
+      cursor: pointer;
+      opacity: 0.45;
+      font-size: 1.1rem;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: opacity 0.12s;
+      padding: 0 0.1rem;
+    }
+
+    .vchip-x:hover {
+      opacity: 1;
+    }
+
+    .vinculos-empty {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    #sb-setup-hint {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    #sb-setup-hint a {
+      color: var(--orange-text);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    /* ── VINCULOS MODAL ── */
+    #vmodal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 510;
+      backdrop-filter: blur(4px);
+    }
+
+    #vmodal-overlay.open {
+      display: flex;
+    }
+
+    #vmodal {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      width: 46rem;
+      max-height: 72vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #vmodal-head {
+      padding: 1.4rem 2rem 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #vmodal-head h3 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      flex: 1;
+    }
+
+    #vmodal-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .vtab {
+      padding: 0.9rem 1.6rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      background: #ffffff;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .vtab.active {
+      color: var(--orange-text);
+      border-bottom-color: var(--orange);
+    }
+
+    #vmodal-search-wrap {
+      padding: 1rem 2rem 0;
+      flex-shrink: 0;
+    }
+
+    #vmodal-search {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.1rem;
+      padding: 0.6rem 1.2rem;
+      outline: none;
+    }
+
+    #vmodal-search:focus {
+      border-color: var(--orange);
+    }
+
+    #vmodal-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.6rem 0;
+      min-height: 0;
+    }
+
+    #vmodal-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #vmodal-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    .vitem {
+      padding: 0.75rem 2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      transition: background 0.1s;
+    }
+
+    .vitem:hover {
+      background: var(--surface2);
+    }
+
+    .vitem-check {
+      width: 1.6rem;
+      height: 1.6rem;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.12s;
+    }
+
+    .vitem.linked .vitem-check {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: white;
+    }
+
+    .vitem-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .vitem-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .vitem-sub {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #vmodal-new {
+      border-top: 1px solid var(--border);
+      padding: 1.2rem 2rem;
+      flex-shrink: 0;
+    }
+
+    .vnew-toggle {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--orange-text);
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      padding: 0;
+    }
+
+    #vnew-form {
+      display: none;
+      margin-top: 0.8rem;
+    }
+
+    #vnew-form.open {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .vnew-row {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .vnew-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.1rem;
+      padding: 0.5rem 1rem;
+      outline: none;
+    }
+
+    .vnew-input:focus {
+      border-color: var(--orange);
+    }
+
+    .vnew-input.short {
+      max-width: 8rem;
+      flex: none;
+    }
+
+    /* ── SETTINGS MODAL ── */
+    #settings-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 520;
+      backdrop-filter: blur(4px);
+    }
+
+    #settings-overlay.open {
+      display: flex;
+    }
+
+    #settings-modal {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      width: 44rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    #settings-modal h3 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      padding: 1.6rem 2rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-body {
+      padding: 1.6rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .settings-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .settings-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .settings-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.1rem;
+      padding: 0.7rem 1rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .settings-input:focus {
+      border-color: var(--orange);
+    }
+
+    .settings-hint {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    #settings-test-result {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0 2rem 1.2rem;
+    }
+
+    #settings-test-result.ok {
+      color: var(--teal);
+    }
+
+    #settings-test-result.err {
+      color: #e05555;
+    }
+
+    #settings-actions {
+      border-top: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+
+
+    /* ── FOLDER OVERLAY ── */
+    #folder-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.8rem;
+      z-index: 200;
+      padding: 4rem;
+    }
+
+    #folder-overlay.hidden {
+      display: none;
+    }
+
+    #folder-overlay h2 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    #folder-overlay p {
+      font-size: 1.3rem;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 48rem;
+      line-height: 1.7;
+    }
+
+    #folder-overlay svg {
+      opacity: 0.25;
+    }
+
+    #folder-status {
+      font-size: 1rem;
+      font-family: "JetBrains Mono", monospace;
+      color: var(--teal);
+      display: none;
+    }
+
+    #folder-status.visible {
+      display: block;
+    }
+
+    #folder-name-indicator {
+      font-size: 1rem;
+      font-family: "JetBrains Mono", monospace;
+      color: var(--text-muted);
+      max-width: 22rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── GRADIENT TOP ── */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background:
+        radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--g-purple) 40%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--g-blue) 40%, transparent) 0%, transparent 50%),
+        radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--g-pink) 40%, transparent) 0%, transparent 50%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div id="topbar-logo">
+      humboldt - notas
+    </div>
+    <div id="topbar-right">
+      <span id="note-count">0 notas</span>
+      <button class="tbtn primary" onclick="newNote()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        nova nota
+      </button>
+      <button class="tbtn" id="btn-toggle-graph" onclick="toggleGraph()"
+        style="background:white;color:black;border:1px solid var(--border)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="4" cy="6" r="2" />
+          <circle cx="20" cy="18" r="2" />
+          <line x1="6" y1="7" x2="10" y2="10" />
+          <line x1="18" y1="17" x2="14" y2="14" />
+        </svg>
+        grafo
+      </button>
+      <button id="theme-btn" onclick="toggleTheme()" title="alternar tema">☀</button>
+      <button class="tbtn" onclick="openSettings()" title="configurações supabase"
+        style="padding:0 1rem;font-size:1.3rem;background:white;color:black;border:1px solid var(--border)">⚙</button>
+    </div>
+  </div>
+
+  <!-- APP LAYOUT -->
+  <div id="app">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <input type="text" id="sidebar-search" placeholder="buscar notas..." oninput="filterNotes(this.value)">
+      </div>
+      <div id="notes-list">
+        <div id="sidebar-empty" style="display:none">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            opacity="0.4">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          nenhuma nota encontrada
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITOR AREA -->
+    <div id="editor-area">
+
+      <!-- Empty state -->
+      <div id="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="4" cy="6" r="2" />
+          <circle cx="20" cy="6" r="2" />
+          <circle cx="4" cy="18" r="2" />
+          <circle cx="20" cy="18" r="2" />
+          <line x1="6" y1="7" x2="10" y2="10" />
+          <line x1="18" y1="7" x2="14" y2="10" />
+          <line x1="6" y1="17" x2="10" y2="14" />
+          <line x1="18" y1="17" x2="14" y2="14" />
+        </svg>
+        <h2>knowledge graph</h2>
+        <p>crie sua primeira nota e conecte ideias com <code
+            style="font-size:1.1rem;font-family:'JetBrains Mono',monospace;background:var(--surface2);padding:0.2em 0.5em">[[links]]</code>
+        </p>
+        <button class="tbtn primary" onclick="newNote()" style="margin-top:0.8rem">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          criar primeira nota
+        </button>
+      </div>
+
+      <!-- Editor -->
+      <div id="editor-wrap" style="display:none;flex-direction:column;height:100%">
+        <div id="editor-toolbar">
+          <input type="text" id="note-title-input" placeholder="título da nota..." oninput="onTitleChange(this.value)">
+          <span id="unsaved-indicator" style="display:none">
+            <div class="unsaved-dot"></div>
+          </span>
+          <div class="tool-sep"></div>
+
+          <!-- Type toggle -->
+          <div id="type-toggle" title="tipo da nota: forte = sempre no grafo · fraca = visível ao expandir nota forte">
+            <button class="type-opt" id="type-forte" onclick="setNoteType('forte')">● forte</button>
+            <button class="type-opt" id="type-fraca" onclick="setNoteType('fraca')">● fraca</button>
+          </div>
+
+          <div class="tool-sep"></div>
+          <button class="ebtn" id="btn-split" onclick="toggleSplit()" title="dividir tela"
+            style="background:white;color:black;border:1px solid var(--border);padding:0.5rem 0.5rem">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" />
+              <line x1="12" y1="3" x2="12" y2="21" />
+            </svg>
+          </button>
+          <button class="ebtn" id="btn-preview-only" onclick="setPreviewOnly()" title="apenas preview"
+            style="background:white;color:black;border:1px solid var(--border);padding:0.5rem 0.5rem">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <div class="tool-sep"></div>
+          <button class="ebtn" onclick="insertAt('**','**')"><b>b</b></button>
+          <button class="ebtn" onclick="insertAt('*','*')"><i>i</i></button>
+          <button class="ebtn" onclick="insertWikilink()" title="inserir wikilink">[[]]</button>
+          <button class="ebtn" onclick="insertAt('# ','')">h1</button>
+          <div class="tool-sep"></div>
+          <button class="ebtn danger" onclick="confirmDelete()" title="deletar nota">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+          </button>
+          <button class="tbtn" id="btn-vincular" onclick="openVinculoModal('aula')"
+            title="vincular aula, expectativa ou objeto"
+            style="background:white;color:black;border:1px solid var(--border)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            vincular
+          </button>
+          <div class="tool-sep"></div>
+          <button class="tbtn primary" onclick="saveNote()" style="height:3rem;padding:0 1.2rem;font-size:1.1rem">
+            salvar
+          </button>
+        </div>
+
+        <!-- VÍNCULOS SUPABASE (SINGLE ROW) -->
+        <div id="vinculos-bar">
+          <div class="vinculos-content">
+            <span id="vinculos-bar-title" style="flex:none;margin-right:0.5rem">vínculos</span>
+            <div id="sb-status-dot" title="supabase" style="margin-right:0.5rem"></div>
+
+            <div id="vchips-aulas" style="display:contents"></div>
+            <div id="vchips-aulas-unicas" style="display:contents"></div>
+            <div id="vchips-exp" style="display:contents"></div>
+            <div id="vchips-objetos" style="display:contents"></div>
+
+            <button class="ebtn" onclick="openVinculoModal('aula')"
+              style="font-size:1rem;background:var(--surface);border:1px solid var(--border);padding:0.2rem 0.6rem;border-radius:4px;margin-left:0.4rem"
+              title="adicionar vínculo">+</button>
+          </div>
+        </div>
+
+        <div id="editor-body">
+          <div id="editor-pane">
+            <textarea id="note-editor" placeholder="comece a escrever... use [[nome da nota]] para criar conexões"
+              oninput="onEditorChange(this.value)" onkeydown="handleEditorKey(event)"></textarea>
+          </div>
+          <div id="preview-pane">
+            <div id="preview-content"></div>
+          </div>
+        </div>
+
+        <div id="backlinks-bar">
+          <div id="backlinks-label">backlinks</div>
+          <div id="backlinks-list"></div>
+        </div>
+
+
+
+      </div>
+
+    </div>
+
+    <!-- RESIZE HANDLE -->
+    <div id="resize-handle"></div>
+
+    <!-- GRAPH PANEL -->
+    <div id="graph-panel">
+      <div id="graph-header">
+        <span id="graph-title">grafo de conexões</span>
+        <button class="ebtn" onclick="collapseExpanded()" id="btn-collapse-graph" title="recolher notas fracas"
+          style="display:none">↩ recolher</button>
+        <button class="ebtn" onclick="recenterGraph()" title="centralizar">⊙</button>
+      </div>
+      <div id="graph-legend">
+        <div class="legend-item">
+          <div class="legend-dot forte"></div><span>forte</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot fraca"></div><span>fraca</span>
+        </div>
+      </div>
+      <div id="graph-container">
+        <div id="graph-canvas-wrap"></div>
+      </div>
+      <div id="graph-info">
+        <div id="graph-info-title">—</div>
+        <div id="graph-info-stats">
+          <span id="graph-info-links">0 conexões</span>
+          <span id="graph-info-backlinks">0 backlinks</span>
+          <span id="graph-info-type" style="font-weight:700"></span>
+        </div>
+        <div id="graph-expand-hint">clique para ver notas fracas →</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VINCULOS MODAL -->
+  <div id="vmodal-overlay">
+    <div id="vmodal">
+      <div id="vmodal-head">
+        <h3 id="vmodal-title">vincular aulas</h3>
+        <button class="ebtn" onclick="closeVinculoModal()">✕</button>
+      </div>
+      <div id="vmodal-tabs">
+        <button class="vtab active" id="vtab-aula" onclick="switchVinculoTab('aula')">aulas específicas</button>
+        <button class="vtab" id="vtab-aula-unica" onclick="switchVinculoTab('aula-unica')">aulas únicas</button>
+        <button class="vtab" id="vtab-expectativa" onclick="switchVinculoTab('expectativa')">expectativas</button>
+        <button class="vtab" id="vtab-objeto" onclick="switchVinculoTab('objeto')">objetos</button>
+      </div>
+      <div id="vmodal-search-wrap">
+        <input type="text" id="vmodal-search" placeholder="buscar..." oninput="renderVinculoList(this.value)">
+      </div>
+      <div id="vmodal-list"></div>
+      <div id="vmodal-new">
+        <button class="vnew-toggle" onclick="toggleNewForm()">+ criar novo</button>
+        <div id="vnew-form">
+          <!-- fields injected by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-overlay">
+    <div id="settings-modal">
+      <h3>configurações — supabase</h3>
+      <div class="settings-body">
+        <div class="settings-field">
+          <label class="settings-label">supabase url</label>
+          <input type="text" id="sb-url-input" class="settings-input" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div class="settings-field">
+          <label class="settings-label">anon key</label>
+          <input type="text" id="sb-key-input" class="settings-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+          <span class="settings-hint">use a <b>anon</b> key (pública) — não a service_role key</span>
+        </div>
+      </div>
+      <div id="settings-test-result"></div>
+      <div id="settings-actions">
+        <button class="modal-btn" onclick="testConnection()">testar conexão</button>
+        <button class="modal-btn" onclick="closeSettings()">cancelar</button>
+        <button class="modal-btn danger" onclick="saveSettings()"
+          style="background:var(--text);color:var(--bg);border-color:var(--text)">salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVER OVERLAY -->
+  <div id="folder-overlay">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.3">
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+    <h2 id="overlay-title">carregando notas...</h2>
+    <p id="overlay-msg" style="font-size:1.2rem;max-width:44rem;text-align:center">verificando conexão...</p>
+    <button class="tbtn primary" id="overlay-retry-btn" onclick="retryConnect()"
+      style="height:4rem;padding:0 2.4rem;font-size:1.2rem;display:none">
+      tentar novamente
+    </button>
+    <div
+      style="background:var(--surface2);border:1px solid var(--border);padding:1rem 1.8rem;font-family:'JetBrains Mono',monospace;font-size:1.2rem;display:none"
+      id="overlay-cmd">
+      python3 notas-server.py
+    </div>
+    <div id="folder-status"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- MODAL -->
+  <div id="modal-overlay">
+    <div id="modal">
+      <h3>deletar nota</h3>
+      <p id="modal-text">tem certeza que deseja deletar esta nota? essa ação não pode ser desfeita.</p>
+      <div id="modal-actions">
+        <button class="modal-btn" onclick="closeModal()">cancelar</button>
+        <button class="modal-btn danger" onclick="deleteNote()">deletar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="knowledge-graph.js"></script>
+
+
+</body>
+
+</html>

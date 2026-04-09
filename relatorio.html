@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>relatório de atividade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
+    <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── PAGE-SPECIFIC: relatorio ───────────────────────── */
+        *,
+        body::before,
+        body::after {
+            text-transform: lowercase !important;
+        }
+
+        html,
+        body {
+            height: 100%;
+            line-height: 1.55;
+            font-size: 10px;
+        }
+
+        main {
+            margin-top: 3.6rem;
+            margin-left: auto;
+            margin-right: auto;
+            width: 66%;
+            min-width: 117.6rem;
+            min-height: 100vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ── HERO ─────────────────────────────────────────────── */
+        .report-hero {
+            width: 100%;
+            background: transparent;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            padding: 2.4rem 0;
+            margin-bottom: 0;
+        }
+
+        .report-hero::after {
+            display: none;
+        }
+
+        .report-hero-inner {
+            width: 100%;
+            margin: 0 auto;
+            padding: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .report-hero-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .report-hero-eyebrow {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .report-hero-title {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: clamp(2.4rem, 4vw, 3.6rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            text-transform: lowercase;
+        }
+
+        .report-hero-sub {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        /* ── BACK BUTTON ──────────────────────────────────────── */
+        .report-back {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: lowercase;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            background: transparent;
+            border-radius: var(--radius-sm);
+            padding: 0.5rem 1rem;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .report-back:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            color: var(--text);
+        }
+
+        /* ── BODY / CONTAINER ─────────────────────────────────── */
+        .report-body {
+            width: 100%;
+            background: var(--bg);
+            padding: 2.4rem 0;
+        }
+
+        .report-container {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            max-width: 100%;
+        }
+
+        /* ── META TAGS ────────────────────────────────────────── */
+        .report-meta {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .report-meta-item {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: var(--text-muted);
+            border: none;
+            background: var(--surface2);
+            padding: 0.25rem 0.7rem;
+            border-radius: var(--radius-chip);
+        }
+
+        /* ── GRID / SECTION / BOX ─────────────────────────────── */
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 1.6rem;
+            margin-bottom: 2rem;
+        }
+
+        .report-section {
+            margin-bottom: 2rem;
+        }
+
+        .report-box {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.2rem 1.6rem;
+            transition: none;
+        }
+
+        .report-box:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .report-section-title {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-muted);
+            margin-bottom: 1.6rem;
+            padding-bottom: 0;
+            border-bottom: none;
+            text-transform: lowercase;
+        }
+
+        .report-placeholder {
+            padding: 2rem;
+            background: var(--surface2);
+            border: none;
+            border-radius: var(--radius-sm);
+            text-align: center;
+            color: var(--text-muted);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.2rem;
+            text-transform: lowercase;
+        }
+
+        /* ── TABLE ────────────────────────────────────────────── */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .expect-table {
+            width: 100%;
+            min-width: 66rem;
+            border-collapse: collapse;
+        }
+
+        .expect-table th {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: lowercase;
+            text-align: left;
+            padding: 0.6rem 0.8rem;
+            background: var(--surface2);
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .expect-table td {
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+            font-size: 1.2rem;
+            color: var(--text);
+            vertical-align: top;
+            line-height: 1.45;
+            background: transparent;
+        }
+
+        .expect-table tr:hover td {
+            background: color-mix(in srgb, var(--surface2) 50%, transparent);
+        }
+
+        /* ── LEVEL CHIPS ──────────────────────────────────────── */
+        .level-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.5rem;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            border: none;
+            border-radius: var(--radius-chip);
+            text-transform: lowercase;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .lvl-1 {
+            color: var(--danger-dark);
+            background: color-mix(in srgb, var(--danger-dark) 15%, transparent);
+        }
+
+        .lvl-2 {
+            color: var(--danger);
+            background: color-mix(in srgb, var(--danger) 18%, transparent);
+        }
+
+        .lvl-3 {
+            color: var(--warn-mid);
+            background: color-mix(in srgb, var(--warn-mid) 20%, transparent);
+        }
+
+        .lvl-4 {
+            color: var(--success-light);
+            background: color-mix(in srgb, var(--success-light) 20%, transparent);
+        }
+
+        .lvl-5 {
+            color: var(--success);
+            background: color-mix(in srgb, var(--success) 18%, transparent);
+        }
+
+
+
+        /* ── CHART ────────────────────────────────────────────── */
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 32rem;
+            border: none;
+            background: transparent;
+            padding: 0.5rem;
+            box-shadow: none;
+        }
+
+        /* ── QUESTIONS ────────────────────────────────────────── */
+        .question-tools {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .question-select {
+            flex: 1;
+            min-width: 20rem;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.2rem;
+            padding: 0.5rem 0.8rem;
+            border-radius: var(--radius-sm);
+            text-transform: lowercase;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .question-select:focus {
+            border-color: var(--accent);
+            outline: 0.2rem solid color-mix(in srgb, var(--accent) 26%, transparent);
+            outline-offset: 0.1rem;
+        }
+
+        .question-nav {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            padding: 0.5rem 0.8rem;
+            cursor: pointer;
+            text-transform: lowercase;
+            border-radius: var(--radius-sm);
+            box-shadow: none;
+            transition: all 0.18s ease;
+        }
+
+        .question-nav:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            color: var(--text);
+            transform: none;
+        }
+
+        .question-panel {
+            border: none;
+            background: var(--surface);
+            border-radius: var(--radius-sm);
+            padding: 1rem 1.2rem;
+            line-height: 1.55;
+        }
+
+        .question-label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            text-transform: lowercase;
+            font-weight: 700;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            color: var(--text);
+            margin-bottom: 0.6rem;
+            line-height: 1.6;
+        }
+
+        .question-text p {
+            margin-bottom: 0.6rem;
+        }
+
+        .question-text img {
+            display: block;
+            max-width: 100%;
+            border-radius: var(--radius-sm);
+            margin-top: 0.8rem;
+            border: 1px solid var(--border);
+        }
+
+        .question-extra {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        /* ── FOCUS ────────────────────────────────────────────── */
+        :focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+        }
+
+        /* ── RESPONSIVE ───────────────────────────────────────── */
+        @media (max-width: 98rem) {
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-wrap {
+                min-height: 26rem;
+            }
+        }
+
+        @media (max-width: 50rem) {
+            main {
+                margin-top: 5% !important;
+                margin-left: 5% !important;
+                margin-right: 5% !important;
+                padding-bottom: 2.4rem;
+                min-height: auto;
+                width: 90% !important;
+                max-width: none !important;
+                min-width: 0 !important;
+            }
+
+            .report-hero {
+                padding: 1.6rem 0;
+            }
+
+            .report-hero-inner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .report-hero-title {
+                font-size: clamp(1.2rem, 6vw, 2.8rem);
+            }
+
+            .report-hero-eyebrow {
+                font-size: 0.9rem;
+            }
+
+            .report-hero-sub {
+                font-size: 1.1rem;
+            }
+
+            .report-back {
+                font-size: 1rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .report-section-title {
+                font-size: 1rem;
+                margin-bottom: 1.2rem;
+            }
+
+            .report-body {
+                padding: 1.6rem 0;
+            }
+
+            .report-box {
+                padding: 0.8rem 1.2rem;
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-wrap {
+                min-height: 20rem;
+            }
+
+
+
+            .expect-table {
+                min-width: 0;
+            }
+
+            .expect-table th {
+                font-size: 0.9rem;
+            }
+
+            .expect-table td {
+                font-size: 1.1rem;
+            }
+
+            .question-select {
+                min-width: 0;
+                font-size: 1.1rem;
+            }
+
+            .question-nav {
+                font-size: 1rem;
+                padding: 0.4rem 0.6rem;
+            }
+
+            .question-label {
+                font-size: 0.9rem;
+            }
+
+            .question-text {
+                font-size: 1.3rem;
+            }
+
+            .level-chip {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* ── PDF DRAWER ─────────────────────── */
+        #pdf-drawer-section {
+            margin-bottom: 2.4rem;
+            display: none;
+            /* hidden if no pdf */
+        }
+
+        .doc-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-ver-atividade {
+            flex: 1;
+            background: #262626;
+            color: #fff;
+            border: none;
+            padding: 1.2rem 2rem;
+            border-radius: 999px;
+            font-family: var(--font-display, "Manrope", sans-serif);
+            font-size: 1.2rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            transition: transform 0.2s, background 0.2s;
+            text-transform: lowercase;
+            text-decoration: none;
+        }
+
+        .btn-ver-atividade:hover {
+            background: #000;
+            transform: translateY(-2px);
+        }
+
+        .btn-ver-atividade.outline {
+            background: transparent;
+            color: #262626;
+            border: 1.5px solid #262626;
+        }
+
+        .btn-ver-atividade.outline:hover {
+            background: #262626;
+            color: #fff;
+        }
+
+        .question-image {
+            display: none;
+            max-width: 100%;
+            border-radius: var(--radius-sm);
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        /* ── QUESTION CAROUSEL ──────────────── */
+        #question-carousel-section {
+            margin-bottom: 2.4rem;
+        }
+
+        .qc-carousel-view {
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            display: flex;
+            gap: 2rem;
+            padding: 1.6rem 0;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+            perspective: 1000px;
+        }
+
+        .qc-card {
+            flex: 0 0 30rem;
+            height: 30rem;
+            background: transparent;
+            border-radius: var(--radius);
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .qc-card:hover {
+            transform: translateY(-0.4rem);
+        }
+
+        .qc-card .cc-inner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .qc-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .qc-card .cc-front,
+        .qc-card .cc-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: var(--surface);
+            border: none;
+            transform: translateZ(0);
+        }
+
+        .qc-card .cc-back {
+            transform: rotateY(180deg) translateZ(0);
+            display: flex;
+            flex-direction: column;
+            padding: 1.6rem;
+            background: var(--surface);
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 0.6rem;
+        }
+
+        .qc-card .cc-fill {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            transition: height 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .qc-card .cc-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            padding: 1.4rem;
+            height: 100%;
+            gap: 0.6rem;
+            pointer-events: none;
+        }
+
+        .qc-card .qc-header {
+            position: absolute;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            z-index: 3;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+        }
+
+        .qc-card .qc-label-line {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: var(--text);
+            font-family: "Manrope", sans-serif;
+            text-transform: lowercase;
+            letter-spacing: -0.01em;
+        }
+
+        .qc-card .qc-num-only {
+            font-size: 1.6rem;
+            font-weight: 700;
+            opacity: 0.8;
+        }
+
+        .qc-card .qc-dot {
+            font-size: 1.4rem;
+            opacity: 0.5;
+        }
+
+        .qc-card .qc-code-only {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .qc-card .qc-value {
+            font-family: "Manrope", sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text);
+            text-align: center;
+            line-height: 1;
+        }
+
+        .qc-card .qc-weight {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-align: center;
+            display: block;
+            position: absolute;
+            bottom: 1.2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            letter-spacing: 0.02em;
+        }
+
+        /* back details */
+        .qc-back-title {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text);
+            text-transform: lowercase;
+            margin-bottom: 0.6rem;
+            width: 100%;
+            text-align: left;
+        }
+
+        .qc-back-row {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+            line-height: 1.4;
+            color: var(--text);
+            text-align: left;
+            width: 100%;
+        }
+
+        .qc-back-row strong {
+            color: var(--text);
+            font-weight: 700;
+            font-size: 1.2rem;
+            min-width: 10rem;
+            flex-shrink: 0;
+        }
+
+        .qc-back-scroll {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            width: 100%;
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 4px;
+            margin-bottom: 0.4rem;
+        }
+
+        .qc-back-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .qc-back-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .qc-back-btn {
+            background: #262626;
+            color: #fff;
+            border: none;
+            padding: 0.6rem 1.6rem;
+            border-radius: 999px;
+            font-family: "Manrope", sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: auto;
+            align-self: center;
+            text-decoration: none;
+            text-transform: lowercase;
+        }
+
+        .qc-back-btn:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        .qc-back-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            text-transform: lowercase;
+            text-align: center;
+            width: 100%;
+        }
+
+        @media (max-width: 50rem) {
+            .qc-card {
+                flex: 0 0 30rem;
+                height: 30rem;
+            }
+
+            .qc-card .qc-value {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <section class="report-hero">
+            <div class="report-hero-inner">
+                <div class="report-hero-content">
+                    <span class="report-hero-eyebrow" id="report-eyebrow">atividade</span>
+                    <h1 class="report-hero-title" id="report-title">relatório da atividade</h1>
+                    <p class="report-hero-sub" id="report-sub"></p>
+                </div>
+                <a class="report-back" id="report-back" href="dashboard.html">&#8592; voltar ao dashboard</a>
+            </div>
+        </section>
+
+        <div class="report-body">
+            <div class="report-container">
+                <!-- Download da atividade -->
+                <div id="pdf-drawer-section" style="display:none;">
+                    <div class="doc-actions">
+                        <a id="btn-download-doc" class="btn-ver-atividade" download>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            baixar atividade
+                        </a>
+                        <a id="btn-open-html" class="btn-ver-atividade outline" target="_blank">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                <polyline points="15 3 21 3 21 9" />
+                                <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                            ver atividade
+                        </a>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <h2 class="report-section-title">expectativas de aprendizagem</h2>
+                    <div class="report-box" id="performance-summary"></div>
+                    <div class="report-box table-wrap" id="expect-table-wrap">
+                        <table class="expect-table" id="expect-table" style="display:none;">
+                            <thead>
+                                <tr>
+                                    <th>código</th>
+                                    <th>expectativa</th>
+                                    <th>dificuldade</th>
+                                    <th>questão</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expect-table-body"></tbody>
+                        </table>
+                        <div class="report-placeholder" id="expect-table-empty">sem expectativas para esta atividade.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="report-section">
+                        <h2 class="report-section-title">deck de objetivos</h2>
+                        <div class="report-box">
+                            <div class="objective-carousel" id="objective-carousel"></div>
+                            <div class="report-placeholder" id="objective-empty">sem cards de objetivos para exibir.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-section">
+                        <h2 class="report-section-title">grafico de desenvolvimento</h2>
+                        <div class="report-box chart-wrap">
+                            <canvas id="development-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <h2 class="report-section-title">grafo de expectativas e conteúdos</h2>
+                    <div class="report-box" id="activity-grafo-box"
+                        style="position:relative; height:400px; padding:0; display:flex;">
+                        <div id="activity-grafo-container" style="flex:1;"></div>
+                        <div id="activity-grafo-info"
+                            style="position: absolute; display: none; flex-direction: column; background: var(--surface); color: var(--text); padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); z-index: 2000; min-width: 160px; max-width: 260px;">
+                            <button class="grafo-info-close" type="button"
+                                style="position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 4px;">✕</button>
+                            <div class="grafo-info-type"
+                                style="font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; color: var(--text-muted); text-transform: lowercase; margin-bottom: 4px;">
+                                tipo</div>
+                            <div class="grafo-info-title"
+                                style="font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.3;">
+                                título</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARROSSEL DE QUESTÕES -->
+                <div id="question-carousel-section" class="report-section" style="display:none;">
+                    <h2 class="report-section-title">questões da avaliação</h2>
+                    <div class="qc-carousel-view" id="question-carousel">
+                        <!-- cards de questões (preenchidos por JS) -->
+                    </div>
+                </div>
+
+                <div class="report-section" id="question-text-section">
+                    <h2 class="report-section-title">texto da questão</h2>
+                    <div class="report-box">
+                        <div class="question-tools">
+                            <select class="question-select" id="question-select"></select>
+                            <button class="question-nav" id="question-prev" type="button">anterior</button>
+                            <button class="question-nav" id="question-next" type="button">proxima</button>
+                        </div>
+                        <div class="question-panel">
+                            <div class="question-label" id="question-label">questao</div>
+                            <div class="question-text" id="question-text">sem questao para exibir.</div>
+                            <div class="question-extra" id="question-extra"></div>
+                            <img id="question-image" class="question-image" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── LESSON REPORT BODY (hidden by default) ── -->
+    <main id="lesson-main" style="display:none">
+        <section class="report-hero">
+            <div class="report-hero-inner">
+                <div class="report-hero-content">
+                    <span class="report-hero-eyebrow" id="lesson-eyebrow">aula</span>
+                    <h1 class="report-hero-title" id="lesson-title">relatório da aula</h1>
+                    <p class="report-hero-sub" id="lesson-sub"></p>
+                </div>
+                <a class="report-back" id="lesson-back" href="dashboard.html">&#8592; voltar ao dashboard</a>
+            </div>
+        </section>
+
+        <div class="report-body">
+            <div class="report-container">
+                <div class="report-meta" id="lesson-meta"></div>
+
+                <div class="report-section">
+                    <h2 class="report-section-title">grafo da aula</h2>
+                    <div class="report-box" id="lesson-grafo-box"
+                        style="position:relative; height:400px; padding:0; display:flex;">
+                        <div id="lesson-grafo-container" style="flex:1;"></div>
+                        <div id="lesson-grafo-info"
+                            style="position: absolute; display: none; flex-direction: column; background: var(--surface); color: var(--text); padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); z-index: 2000; min-width: 160px; max-width: 260px;">
+                            <button class="grafo-info-close" type="button"
+                                style="position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 4px;">✕</button>
+                            <div class="grafo-info-type"
+                                style="font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; color: var(--text-muted); text-transform: lowercase; margin-bottom: 4px;">
+                                tipo</div>
+                            <div class="grafo-info-title"
+                                style="font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.3;">
+                                título</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="report-section">
+                        <h2 class="report-section-title">objetos do conhecimento</h2>
+                        <div class="report-box" id="lesson-objetos">
+                            <div class="report-placeholder">sem objetos do conhecimento.</div>
+                        </div>
+                    </div>
+                    <div class="report-section">
+                        <h2 class="report-section-title">expectativas / habilidades</h2>
+                        <div class="report-box" id="lesson-expectativas">
+                            <div class="report-placeholder">sem expectativas registradas.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section" id="lesson-material-section" style="display:none">
+                    <h2 class="report-section-title">material</h2>
+                    <div class="report-box" id="lesson-material"></div>
+                </div>
+
+                <div class="report-section" id="lesson-parecer-section" style="display:none">
+                    <h2 class="report-section-title">parecer do professor</h2>
+                    <div class="report-box" id="lesson-parecer"></div>
+                </div>
+
+                <div class="report-section" id="lesson-obs-section" style="display:none">
+                    <h2 class="report-section-title">observações</h2>
+                    <div class="report-box" id="lesson-obs"></div>
+                </div>
+
+                <div class="report-section" id="lesson-av-section" style="display:none">
+                    <h2 class="report-section-title">avaliação vinculada</h2>
+                    <div class="report-box" id="lesson-av"></div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </main>
+
+    <!-- ── EXPECTATION REPORT BODY (hidden by default) ── -->
+    <main id="expectation-main" style="display:none">
+        <section class="report-hero">
+            <div class="report-hero-inner">
+                <div class="report-hero-content">
+                    <span class="report-hero-eyebrow" id="expectation-eyebrow">expectativa de aprendizagem</span>
+                    <h1 class="report-hero-title" id="expectation-title">expectativa</h1>
+                    <p class="report-hero-sub" id="expectation-sub"></p>
+                </div>
+                <a class="report-back" id="expectation-back" href="dashboard.html">&#8592; voltar ao dashboard</a>
+            </div>
+        </section>
+
+        <div class="report-body">
+            <div class="report-container">
+                <div class="report-meta" id="expectation-meta"></div>
+
+                <div class="report-grid">
+                    <div class="report-section">
+                        <h2 class="report-section-title">grafico de desenvolvimento</h2>
+                        <div class="report-box chart-wrap">
+                            <canvas id="expectation-development-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="report-section">
+                        <h2 class="report-section-title">grafo de conhecimento</h2>
+                        <div class="report-box" id="expectation-grafo-box"
+                            style="position:relative; height:400px; padding:0; display:flex;">
+                            <div id="expectation-grafo-container" style="flex:1;"></div>
+                            <div id="expectation-grafo-info"
+                                style="position: absolute; display: none; flex-direction: column; background: var(--surface); color: var(--text); padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); z-index: 2000; min-width: 160px; max-width: 260px;">
+                                <button class="grafo-info-close" type="button"
+                                    style="position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 4px;">✕</button>
+                                <div class="grafo-info-type"
+                                    style="font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; color: var(--text-muted); text-transform: lowercase; margin-bottom: 4px;">
+                                    tipo</div>
+                                <div class="grafo-info-title"
+                                    style="font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.3;">
+                                    título</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section" id="expectation-av-section">
+                    <h2 class="report-section-title">itens da avaliação trabalhados</h2>
+                    <div class="report-box" id="expectation-avaliacoes"></div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="report-section" id="expectation-aulas-section">
+                        <h2 class="report-section-title">aulas em que trabalhou-se</h2>
+                        <div class="report-box" id="expectation-aulas"></div>
+                    </div>
+
+                    <div class="report-section" id="expectation-objetos-section">
+                        <h2 class="report-section-title">objetos do conhecimento</h2>
+                        <div class="report-box" id="expectation-objetos"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /* ── Supabase config ── */
+        window.SUPABASE_CONFIG = {
+            url: "https://YOUR_PROJECT.supabase.co",
+            key: "YOUR_SUPABASE_KEY",
+        };
+        try { localStorage.setItem("SUPABASE_CONFIG", JSON.stringify(window.SUPABASE_CONFIG)); } catch (e) { }
+
+        const params = new URLSearchParams(window.location.search);
+        const alunoToken = (params.get("aluno") || "").trim();
+        const atividadeCod = (params.get("atividade") || "").trim();
+        const aulaCod = (params.get("aula") || "").trim();
+        const expectativaCod = (params.get("expectativa") || "").trim();
+
+        const DEFAULT_URL = "";
+        const STUDENT_CSV_URL =
+            "https://docs.google.com/spreadsheets/d/e/YOUR_SHEETS_PUB_ID/pub?output=csv";
+        const LS_KEY = "dashboard_csv_url";
+
+        const eyebrow = document.getElementById("report-eyebrow");
+        const title = document.getElementById("report-title");
+        const sub = document.getElementById("report-sub");
+        const backLink = document.getElementById("report-back");
+
+        const table = document.getElementById("expect-table");
+        const tableBody = document.getElementById("expect-table-body");
+        const tableEmpty = document.getElementById("expect-table-empty");
+
+
+
+        const questionSelect = document.getElementById("question-select");
+        const questionPrev = document.getElementById("question-prev");
+        const questionNext = document.getElementById("question-next");
+        const questionLabel = document.getElementById("question-label");
+        const questionText = document.getElementById("question-text");
+        const questionExtra = document.getElementById("question-extra");
+
+        let developmentChart = null;
+        let questionItems = [];
+        let questionIndex = 0;
+
+        function fix(t) {
+            if (!t) return "";
+            return String(t)
+                .replace(/Ã¢/g, "â")
+                .replace(/Ã£/g, "ã")
+                .replace(/Ã©/g, "é")
+                .replace(/Ã¨/g, "è")
+                .replace(/Ã­/g, "í")
+                .replace(/Ã³/g, "ó")
+                .replace(/Ãº/g, "ú")
+                .replace(/Ã§/g, "ç")
+                .trim();
+        }
+
+        function num(v) {
+            if (v === null || v === undefined || v === "") return null;
+            const n = parseFloat(String(v).replace(",", "."));
+            return Number.isNaN(n) ? null : n;
+        }
+
+        function normalizeHeader(h) {
+            return String(h || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        function normalizeMatchKey(v) {
+            return fix(v)
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "");
+        }
+
+        function normalizeToken(v) {
+            return fix(v).toLowerCase().replace(/\s+/g, "");
+        }
+
+        function normalizeCsvUrl(rawUrl) {
+            const raw = String(rawUrl || "").trim();
+            if (!raw) return "";
+            const embedded = raw.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/i);
+            let candidate = embedded ? embedded[1] : raw;
+            candidate = candidate.replace(/^<|>$/g, "").trim();
+            if (/^www\./i.test(candidate)) candidate = `https://${candidate}`;
+
+            try {
+                const parsed = new URL(candidate);
+                const host = parsed.hostname.toLowerCase();
+                const path = parsed.pathname;
+
+                if ((parsed.searchParams.get("output") || "").toLowerCase() === "csv") return parsed.toString();
+                if ((parsed.searchParams.get("format") || "").toLowerCase() === "csv") return parsed.toString();
+                if ((parsed.searchParams.get("tqx") || "").toLowerCase().includes("out:csv")) return parsed.toString();
+
+                if (host.includes("docs.google.com") && path.includes("/spreadsheets/d/")) {
+                    const m = path.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+                    if (m && m[1]) {
+                        const gid = parsed.searchParams.get("gid") || "0";
+                        return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gid}`;
+                    }
+                }
+
+                return parsed.toString();
+            } catch {
+                return candidate;
+            }
+        }
+
+        function splitList(raw) {
+            return String(raw || "")
+                .split(/\n|;|\|/)
+                .map(v => fix(v))
+                .filter(Boolean);
+        }
+
+        function splitQuestionList(raw) {
+            return String(raw || "")
+                .split(/\n|;|\|/)
+                .map(v => fix(v))
+                .filter(Boolean);
+        }
+
+        function col(row, candidates) {
+            for (const c of candidates) {
+                const norm = normalizeHeader(c);
+                for (const k in row) {
+                    if (normalizeHeader(k) === norm) return k;
+                }
+            }
+            for (const c of candidates) {
+                const norm = normalizeHeader(c);
+                for (const k in row) {
+                    if (normalizeHeader(k).includes(norm)) return k;
+                }
+            }
+            return null;
+        }
+
+        function parseNivel(nivelRaw) {
+            const txt = normalizeHeader(nivelRaw);
+            const numeric = num(txt);
+            if (numeric !== null) {
+                const n = Math.max(1, Math.min(5, Math.round(numeric)));
+                return { score: n, label: String(nivelRaw || n), css: `lvl-${n}` };
+            }
+            if (txt.includes("avanc")) return { score: 5, label: fix(nivelRaw) || "avancado", css: "lvl-5" };
+            if (txt.includes("adequad") || txt.includes("profic")) return { score: 4, label: fix(nivelRaw) || "adequado", css: "lvl-4" };
+            if (txt.includes("intermed") || txt.includes("med")) return { score: 3, label: fix(nivelRaw) || "intermediario", css: "lvl-3" };
+            if (txt.includes("basic")) return { score: 2, label: fix(nivelRaw) || "basico", css: "lvl-2" };
+            if (txt.includes("abaix") || txt.includes("inic") || txt.includes("insuf")) {
+                return { score: 1, label: fix(nivelRaw) || "abaixo do basico", css: "lvl-1" };
+            }
+            return { score: 3, label: fix(nivelRaw) || "nao informado", css: "lvl-3" };
+        }
+
+        function findAssessmentMeta(row) {
+            const headers = Object.keys(row);
+            // Procura por colunas de nota: "avaliação 1", "avaliação 2", etc
+            const avHeaders = headers.filter(h => {
+                const norm = normalizeHeader(h);
+                return norm.includes("avaliacao") && /\d+/.test(norm);
+            });
+
+            const assessments = avHeaders
+                .map(h => {
+                    const idxMatch = normalizeHeader(h).match(/(\d+)/);
+                    const idx = idxMatch ? parseInt(idxMatch[1], 10) : 0;
+                    const idxStr = String(idx);
+
+                    // Procurar colunas com o mesmo índice
+                    const nameKey = headers.find(k => {
+                        const norm = normalizeHeader(k);
+                        return norm.includes("nome") && norm.includes("av") && norm.includes(idxStr);
+                    }) || null;
+
+                    const codeKey = headers.find(k => {
+                        const norm = normalizeHeader(k);
+                        return (norm.includes("codigo") || norm.includes("cod")) && norm.includes("av") && norm.includes(idxStr);
+                    }) || null;
+
+                    return { idx, gradeKey: h, nameKey, codeKey };
+                })
+                .sort((a, b) => a.idx - b.idx);
+            return assessments;
+        }
+
+        function processRows(rows) {
+            if (!rows.length) return [];
+            const row0 = rows[0];
+            const cNome = col(row0, ["aluno", "estudante", "nome"]);
+            const cToken = col(row0, ["token", "id", "matricula", "ra"]);
+            const cTurma = col(row0, ["turma"]);
+            const cAno = col(row0, ["ano"]);
+            const cTurno = col(row0, ["turno"]);
+            const assessmentsMeta = findAssessmentMeta(row0);
+
+            return rows.map(row => {
+                const nome = fix(row[cNome]) || "desconhecido";
+                const tokenRaw = fix(cToken ? row[cToken] : "") || nome;
+                const tokenKey = normalizeToken(tokenRaw);
+                const avaliacoes = assessmentsMeta.map(meta => {
+                    const cod = fix(meta.codeKey ? row[meta.codeKey] : "") || null;
+                    const nm = fix(meta.nameKey ? row[meta.nameKey] : "") || `avaliacao ${meta.idx}`;
+                    return {
+                        id: cod || nm || String(meta.idx),
+                        index: meta.idx,
+                        codigo: cod,
+                        nome: nm,
+                        nota: num(row[meta.gradeKey]),
+                        gradeKey: meta.gradeKey,
+                        codeKey: meta.codeKey,
+                        nameKey: meta.nameKey,
+                    };
+                });
+
+                return {
+                    nome,
+                    token: tokenRaw,
+                    tokenKey,
+                    turma: fix(cTurma ? row[cTurma] : ""),
+                    ano: fix(cAno ? row[cAno] : ""),
+                    turno: fix(cTurno ? row[cTurno] : ""),
+                    avaliacoes,
+                    raw: row,
+                };
+            });
+        }
+
+        function findStudent(students) {
+            const target = normalizeMatchKey(alunoToken);
+            return students.find(s => normalizeMatchKey(s.token) === target || normalizeMatchKey(s.nome) === target);
+        }
+
+        function pickActivity(student) {
+            const codTarget = normalizeMatchKey(atividadeCod);
+            if (!codTarget) return null;
+            let activity = student.avaliacoes.find(a => normalizeMatchKey(a.id) === codTarget);
+            if (activity) return activity;
+            activity = student.avaliacoes.find(a => normalizeMatchKey(a.codigo) === codTarget);
+            if (activity) return activity;
+            activity = student.avaliacoes.find(a => normalizeMatchKey(a.nome) === codTarget);
+            if (activity) return activity;
+            const idx = parseInt((atividadeCod.match(/\d+/) || [""])[0], 10);
+            if (!Number.isNaN(idx)) return student.avaliacoes.find(a => a.index === idx) || null;
+            return null;
+        }
+
+        function extractExpectativas(student, activity) {
+            const row = student.raw;
+            const headers = Object.keys(row);
+            const idxStr = activity ? String(activity.index) : "";
+
+            const withIdx = headers.filter(h => idxStr && normalizeHeader(h).includes(idxStr));
+            const scope = withIdx.length ? withIdx : headers;
+
+            const expCols = scope.filter(h => {
+                const n = normalizeHeader(h);
+                return (
+                    (n.includes("expect") || n.includes("objetivo") || n.includes("aprendiz") || n.includes("habilidade")) &&
+                    !n.includes("nivel") && !n.includes("dominio") && !n.includes("avaliacao")
+                );
+            });
+
+            const nivelCols = scope.filter(h => {
+                const n = normalizeHeader(h);
+                return (n.includes("nivel") || n.includes("dominio")) && (n.includes("expect") || n.includes("objetivo") || n.includes("aprendiz") || n.includes("habilidade"));
+            });
+
+            const codigoCols = scope.filter(h => {
+                const n = normalizeHeader(h);
+                return n.includes("codigo") && (n.includes("expect") || n.includes("objetivo") || n.includes("habilidade"));
+            });
+
+            const questaoCols = scope.filter(h => {
+                const n = normalizeHeader(h);
+                return n.includes("quest") || n.includes("item") || n.includes("pergunta");
+            });
+
+            const expectativas = expCols.flatMap(h => splitList(row[h]));
+            const niveis = nivelCols.flatMap(h => splitList(row[h]));
+            const codigos = codigoCols.flatMap(h => splitList(row[h]));
+            const questoes = questaoCols.flatMap(h => splitQuestionList(row[h]));
+
+            const fallbackObjetivos = [];
+            if (!expectativas.length) {
+                headers.forEach(h => {
+                    const n = normalizeHeader(h);
+                    if ((n.includes("objetivo") || n.includes("aprendiz")) && !n.includes("avaliacao") && !n.includes("nivel") && !n.includes("dominio")) {
+                        fallbackObjetivos.push(...splitList(row[h]));
+                    }
+                });
+            }
+
+            const listExpect = expectativas.length ? expectativas : fallbackObjetivos;
+            const size = Math.max(listExpect.length, niveis.length, codigos.length, questoes.length);
+            const rows = [];
+            for (let i = 0; i < size; i++) {
+                const expectativa = listExpect[i] || "expectativa sem descricao";
+                const nivel = parseNivel(niveis[i] || "");
+                rows.push({
+                    codigo: codigos[i] || `obj-${String(i + 1).padStart(2, "0")}`,
+                    expectativa,
+                    nivel,
+                    questao: questoes[i] || "questao nao vinculada",
+                });
+            }
+            return rows;
+        }
+
+
+        function renderPerformanceSummary(rows, activity) {
+            const summary = document.getElementById("performance-summary");
+            if (!rows.length) {
+                summary.innerHTML = "";
+                return;
+            }
+
+            const levelCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+            rows.forEach(row => {
+                if (row.nivel && row.nivel.score) {
+                    levelCounts[row.nivel.score]++;
+                }
+            });
+
+            const nota = activity.nota !== null && activity.nota !== undefined ? `nota: ${activity.nota}` : "";
+            const total = rows.length;
+            const achieved = levelCounts[4] + levelCounts[5];
+            const partial = levelCounts[3];
+            const needsWork = levelCounts[1] + levelCounts[2];
+
+            let message = "";
+            if (achieved >= total * 0.7) {
+                message = `ótimo desempenho! ${achieved} de ${total} objetivos alcançados`;
+            } else if (partial >= total * 0.4) {
+                message = `desempenho em progresso: ${achieved} alcançados e ${partial} em desenvolvimento`;
+            } else {
+                message = `é necessário mais prática: ${needsWork} objetivos precisam de atenção`;
+            }
+
+            summary.innerHTML = `
+                <div style="padding: 1rem; background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); border-radius: var(--radius-sm); line-height: 1.6;">
+                    <p style="margin: 0; font-size: 1.3rem; color: var(--text);">${message}</p>
+                    ${nota ? `<p style="margin: 0.5rem 0 0 0; font-size: 1.2rem; color: var(--text-muted);">${nota}</p>` : ""}
+                </div>
+            `;
+        }
+
+        function renderExpectativasTable(rows) {
+            tableBody.innerHTML = "";
+            if (!rows.length) {
+                table.style.display = "none";
+                tableEmpty.style.display = "block";
+                return;
+            }
+            table.style.display = "table";
+            tableEmpty.style.display = "none";
+
+            rows.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${item.codigo}</td>
+                    <td>${item.expectativa}</td>
+                    <td><span class="level-chip ${item.nivel.css}">${item.nivel.label}</span></td>
+                    <td>${item.questao}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function renderDevelopmentChart(rows) {
+            const ctx = document.getElementById("development-chart");
+            if (!ctx) return;
+            if (developmentChart) {
+                developmentChart.destroy();
+                developmentChart = null;
+            }
+
+            const labels = rows.length
+                ? rows.map((r, i) => `${r.codigo || "obj"} ${i + 1}`)
+                : ["sem dados"];
+            const values = rows.length ? rows.map(r => r.nivel.score) : [0];
+            const colors = rows.length
+                ? rows.map(r => {
+                    if (r.nivel.score <= 1) return "#fb9999";
+                    if (r.nivel.score === 2) return "#ffcfa1";
+                    if (r.nivel.score === 3) return "#f0f07c";
+                    if (r.nivel.score === 4) return "#d0eea7";
+                    return "#96e294";
+                })
+                : ["#d7dbe0"];
+
+            developmentChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "nivel de desenvolvimento",
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: "transparent",
+                        borderWidth: 0,
+                        borderRadius: 6,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                                stepSize: 1,
+                                callback(value) {
+                                    const map = {
+                                        0: "-",
+                                        1: "abaixo",
+                                        2: "basico",
+                                        3: "interm.",
+                                        4: "adequado",
+                                        5: "avancado",
+                                    };
+                                    return map[value] || value;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    return `nivel: ${ctx.raw}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function setQuestion(idx) {
+            const imgEl = document.getElementById("question-image");
+            if (imgEl) imgEl.style.display = "none";
+            if (!questionItems.length) {
+                questionLabel.textContent = "questao";
+                questionText.textContent = "sem questao para exibir.";
+                questionExtra.textContent = "";
+                return;
+            }
+            questionIndex = Math.max(0, Math.min(questionItems.length - 1, idx));
+            const item = questionItems[questionIndex];
+            questionLabel.textContent = `questao ${questionIndex + 1} de ${questionItems.length}`;
+            questionSelect.value = String(questionIndex);
+
+            if (item.isHtml) {
+                questionText.innerHTML = item.questao;
+                questionExtra.textContent = item.expectativa || "";
+            } else {
+                questionText.textContent = item.questao || "questao nao informada";
+                const extra = [item.codigo, item.nivel && item.nivel.label, item.expectativa].filter(Boolean).join(" · ");
+                questionExtra.textContent = extra;
+            }
+        }
+
+        function renderQuestions(rows) {
+            questionItems = rows.filter(r => r.questao && r.questao !== "questao nao vinculada");
+            questionSelect.innerHTML = "";
+
+            if (!questionItems.length) {
+                const opt = document.createElement("option");
+                opt.value = "0";
+                opt.textContent = "sem questoes";
+                questionSelect.appendChild(opt);
+                setQuestion(0);
+                return;
+            }
+
+            questionItems.forEach((item, idx) => {
+                const opt = document.createElement("option");
+                opt.value = String(idx);
+                opt.textContent = `q${idx + 1} · ${item.codigo}`;
+                questionSelect.appendChild(opt);
+            });
+            setQuestion(0);
+        }
+
+        /* ── Carrossel de questões (flip-cards) ── */
+        function renderQuestionCarousel(questoes, acertoMap, mediaAcertoMap, av) {
+            const section = document.getElementById("question-carousel-section");
+            const carousel = document.getElementById("question-carousel");
+            if (!section || !carousel) return;
+            carousel.innerHTML = "";
+
+            if (!questoes || !questoes.length) {
+                section.style.display = "none";
+                return;
+            }
+
+            section.style.display = "block";
+
+            // Sort by ID to get a stable order
+            const sorted = [...questoes].sort((a, b) => {
+                const na = parseInt((a.id.match(/\d+$/) || ["0"])[0], 10);
+                const nb = parseInt((b.id.match(/\d+$/) || ["0"])[0], 10);
+                return na - nb;
+            });
+
+            // Pastel fill colors based on pct
+            function qcFillGradient(pct) {
+                if (pct === null || pct === undefined) return "transparent";
+                let c;
+                if (pct >= 0.80) c = "var(--success)";
+                else if (pct >= 0.60) c = "var(--success-light)";
+                else if (pct >= 0.40) c = "var(--warn-mid)";
+                else if (pct >= 0.20) c = "var(--danger)";
+                else c = "var(--danger-dark)";
+                return `linear-gradient(to top, color-mix(in srgb, ${c} 10%, transparent), color-mix(in srgb, ${c} 90%, transparent))`;
+            }
+
+            function nivelLabel(nivel) {
+                if (!nivel) return "—";
+                const n = String(nivel).toLowerCase().trim();
+                if (n.includes("fac") || n.includes("fác") || n === "1") return "fácil";
+                if (n.includes("med") || n.includes("méd") || n === "2") return "média";
+                if (n.includes("dif") || n.includes("díf") || n === "3") return "difícil";
+                return nivel;
+            }
+
+            function tipoLabel(tipo) {
+                if (!tipo) return "—";
+                const t = String(tipo).toLowerCase().trim();
+                if (t.includes("mult") || t.includes("obj") || t === "me" || t === "m") return "múltipla escolha";
+                if (t.includes("dis") || t.includes("sub") || t === "d") return "dissertativa";
+                return tipo;
+            }
+
+            sorted.forEach((q, idx) => {
+                const card = document.createElement("div");
+                card.className = "qc-card";
+
+                const acerto = acertoMap[q.id];
+                const media = mediaAcertoMap[q.id];
+                const acertoPct = acerto !== null && acerto !== undefined ? Number(acerto) : null;
+                const mediaPct = media !== null && media !== undefined ? Number(media) : null;
+                const fillPx = acertoPct !== null ? Math.round(10 + (acertoPct * 80)) : 0;
+                const fillColor = qcFillGradient(acertoPct);
+
+                // Extract number from question id (e.g. ge11av11-q03 → 3)
+                const numMatch = q.id.match(/(\d+)$/);
+                const numProva = numMatch ? parseInt(numMatch[1], 10) : (idx + 1);
+                const codeLabel = `${numProva} · ${q.id}`;
+
+                const acertoStr = acertoPct !== null ? Math.round(acertoPct * 100) + "%" : "—";
+                const mediaStr = mediaPct !== null ? Math.round(mediaPct * 100) + "%" : "—";
+                const peso = "1.0"; // default — questões table has no peso column
+                const expDesc = q.expectativas ? q.expectativas.descricao : "—";
+                const expCode = q.expectativas ? q.expectativas.id : "—";
+
+                card.innerHTML = `
+                    <div class="cc-inner">
+                        <div class="cc-front">
+<div class="qc-header">
+                                <div class="qc-label-line">
+                                    <span class="qc-num-only">${numProva}</span>
+                                    <span class="qc-dot">·</span>
+                                    <span class="qc-code-only">${q.id}</span>
+                                </div>
+</div>
+                            <div class="cc-fill" style="height: ${fillPx}%; background: ${fillColor};"></div>
+                            <div class="cc-content">
+                                <div class="qc-value">${acertoStr}</div>
+                                <span class="qc-weight">peso ${peso}</span>
+                            </div>
+                        </div>
+                        <div class="cc-back">
+                            <div class="qc-back-title">questão ${numProva}</div>
+                            <div class="qc-back-scroll">
+                                <div class="qc-back-row"><strong>tipo</strong> ${tipoLabel(q.tipo)}</div>
+                                <div class="qc-back-row"><strong>dificuldade</strong> ${nivelLabel(q.nivel)}</div>
+                                <div class="qc-back-row"><strong>origem</strong> ${av.nome || av.id}</div>
+                                <div class="qc-back-row"><strong>média</strong> ${mediaStr}</div>
+                                <div class="qc-back-row" style="flex-direction:column; gap:0.2rem; align-items:flex-start;">
+                                    <strong style="min-width:0;">expectativa</strong>
+                                    <span><strong>${expCode}</strong> - ${expDesc}</span>
+                                </div>
+                            </div>
+                            <button class="qc-back-btn" data-qidx="${idx}" onclick="event.stopPropagation(); scrollToQuestion(${idx});">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 12H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+                                ver questão
+                            </button>
+                            <div class="qc-back-hint">clique para voltar</div>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener("click", (e) => {
+                    if (e.target.closest(".qc-back-btn")) return;
+                    card.classList.toggle("active-flip");
+                });
+
+                carousel.appendChild(card);
+            });
+        }
+
+        function scrollToQuestion(idx) {
+            // 1. Set the question in the text viewer
+            setQuestion(idx);
+
+            // 2. Un-flip any flipped carousel card
+            document.querySelectorAll(".qc-card.active-flip").forEach(c => c.classList.remove("active-flip"));
+
+            // 3. Scroll to the question text section
+            const section = document.getElementById("question-text-section");
+            if (section) {
+                section.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        }
+
+        let activeGraphInstance = null;
+        let activeNodeInstance = null;
+
+        /* ── Notas (knowledge notes) helpers ── */
+        function parseWikiLinks(content) {
+            const links = [];
+            const re = /\[\[([^\]]+)\]\]/g;
+            let m;
+            while ((m = re.exec(content)) !== null) links.push(m[1].trim().toLowerCase());
+            return links;
+        }
+
+        function parseMdNote(filename, content) {
+            const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+            if (!match) return { id: filename, title: filename.replace(/\.md$/, ''), content, tags: [], wikiLinks: [] };
+            const fm = match[1], body = match[2];
+            const get = k => { const r = fm.match(new RegExp(`^${k}:\\s*(.+)$`, 'm')); return r ? r[1].trim() : null; };
+            const tagsRaw = get('tags') || '[]';
+            const tags = tagsRaw.replace(/[\[\]]/g, '').split(',').map(t => t.trim()).filter(Boolean);
+            return {
+                id: get('id') || filename,
+                title: get('title') || filename.replace(/\.md$/, ''),
+                type: get('type') || 'forte',
+                tags,
+                content: body,
+                wikiLinks: parseWikiLinks(body)
+            };
+        }
+
+        async function loadNotasKg() {
+            if (!window.SUPABASE_CONFIG) return { notes: [], vincExpectativas: [], vincAulas: [] };
+            try {
+                const [notes, vincExpectativas, vincAulas] = await Promise.all([
+                    sbFetch("kg_notes?select=id,title,type"),
+                    sbFetch("kg_note_expectativas?select=note_id,expectativa_id"),
+                    sbFetch("kg_note_aulas?select=note_id,aula_id"),
+                ]);
+                // enriquece com wiki links das notas locais
+                let localNotes = [];
+                for (const url of ['http://localhost:8765/api/notes', '/api/notes']) {
+                    try {
+                        const res = await fetch(url);
+                        if (res.ok) { localNotes = await res.json(); break; }
+                    } catch (e) {}
+                }
+                const wikiMap = {};
+                localNotes.forEach(({ content }) => {
+                    const parsed = parseMdNote('', content);
+                    if (parsed.id) wikiMap[parsed.id] = parsed.wikiLinks;
+                });
+                notes.forEach(n => { n.wikiLinks = wikiMap[n.id] || []; });
+                return { notes, vincExpectativas, vincAulas };
+            } catch (e) { return { notes: [], vincExpectativas: [], vincAulas: [] }; }
+        }
+
+        function addNotaNodes(notasKg, gNodes, gEdges) {
+            const { notes, vincExpectativas, vincAulas } = notasKg;
+            if (!notes.length) return;
+
+            const notaNodeId = id => 'nota__' + id;
+
+            // adiciona nós de notas
+            notes.forEach(n => {
+                gNodes.push({ id: notaNodeId(n.id), label: n.title, type: 'nota', noteType: n.type || 'forte' });
+            });
+
+            // nota → nota via wiki links [[título]]
+            const norm = s => (s || '').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const notaByTitle = new Map(notes.map(n => [norm(n.title), notaNodeId(n.id)]));
+            notes.forEach(n => {
+                (n.wikiLinks || []).forEach(link => {
+                    const tgt = notaByTitle.get(norm(link));
+                    if (tgt && tgt !== notaNodeId(n.id)) {
+                        gEdges.push({ source: notaNodeId(n.id), target: tgt });
+                    }
+                });
+            });
+
+            const existingNodes = gNodes.filter(n => n.type !== 'nota');
+
+            // índice por id direto
+            const byId = new Map(existingNodes.map(n => [String(n.id), n]));
+            // índice por _sbId (bigint do Supabase, presente nos nós de aula)
+            const bySbId = new Map(existingNodes.filter(n => n._sbId).map(n => [n._sbId, n]));
+
+            // nota → expectativa (via kg_note_expectativas)
+            vincExpectativas.forEach(v => {
+                const src = notaNodeId(v.note_id);
+                const tgt = byId.get(String(v.expectativa_id));
+                if (tgt) gEdges.push({ source: src, target: tgt.id });
+            });
+
+            // nota → aula (via kg_note_aulas — aula_id é bigint = _sbId)
+            vincAulas.forEach(v => {
+                const src = notaNodeId(v.note_id);
+                const tgt = bySbId.get(String(v.aula_id)) || byId.get(String(v.aula_id));
+                if (tgt) gEdges.push({ source: src, target: tgt.id });
+            });
+        }
+
+        function renderForceGraph(boxId, containerId, infoPanelId, nodes, edges) {
+            const box = document.getElementById(boxId);
+            const container = document.getElementById(containerId);
+            const infoPanel = document.getElementById(infoPanelId);
+            if (!container || !infoPanel || !window.ForceGraph) return;
+
+            if (activeGraphInstance) {
+                try { activeGraphInstance._destructor && activeGraphInstance._destructor(); } catch (e) { }
+                container.innerHTML = "";
+                activeGraphInstance = null;
+            }
+            infoPanel.style.display = "none";
+
+            const size = box ? box.offsetWidth || 800 : 800;
+            const graphHeight = 400;
+
+            const TYPE_CFG = {
+                aula:       { color: "#90c7f4", r: 7 },
+                expectativa:{ color: "#c4b5fd", r: 6 },
+                objeto:     { color: "#ffcfa1", r: 5 },
+                nota:       { color: "#ffc49b", r: 5 }
+            };
+
+            nodes.forEach(n => {
+                n.__deg = edges.filter(e => (e.source?.id ?? e.source) === n.id || (e.target?.id ?? e.target) === n.id).length;
+            });
+
+            const updateInfoPos = () => {
+                if (!activeNodeInstance || !activeGraphInstance) return;
+                const screenPos = activeGraphInstance.graph2ScreenCoords(activeNodeInstance.x, activeNodeInstance.y);
+                infoPanel.style.left = `${screenPos.x + 10}px`;
+                infoPanel.style.top = `${screenPos.y + 10}px`;
+            };
+
+            const rootStyles = getComputedStyle(document.documentElement);
+            const textColor = rootStyles.getPropertyValue("--text").trim() || "#374151";
+
+            try {
+                activeGraphInstance = ForceGraph()(container)
+                    .width(size).height(graphHeight)
+                    .backgroundColor("transparent")
+                    .nodeId("id")
+                    .nodeCanvasObject((node, ctx, gs) => {
+                        const cfg = TYPE_CFG[node.type] || { color: "#b1b1b1", r: 5 };
+                        const r = cfg.r + (node.__deg || 0) * 0.3;
+                        ctx.beginPath();
+                        if (node.type === "objeto") {
+                            ctx.rect(node.x - r, node.y - r, r * 2, r * 2);
+                        } else if (node.type === "nota") {
+                            ctx.moveTo(node.x, node.y - r);
+                            ctx.lineTo(node.x + r, node.y);
+                            ctx.lineTo(node.x, node.y + r);
+                            ctx.lineTo(node.x - r, node.y);
+                            ctx.closePath();
+                        } else {
+                            ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+                        }
+                        ctx.fillStyle = node.type === "nota"
+                            ? (node.noteType === "forte" ? "#66a571" : "#96e294")
+                            : cfg.color;
+                        ctx.fill();
+
+                        if (gs >= 0.9) {
+                            const fontSize = 12 / gs;
+                            let lbl = (node.label || "").toLowerCase();
+                            lbl = lbl.length > 20 ? lbl.slice(0, 20) + "…" : lbl;
+                            ctx.font = `${fontSize}px Manrope, sans-serif`;
+                            ctx.fillStyle = textColor;
+                            ctx.textAlign = "center";
+                            ctx.textBaseline = "middle";
+                            ctx.fillText(lbl, node.x, node.y + r + 2 + 6 / gs);
+                        }
+                    })
+                    .linkColor(() => rootStyles.getPropertyValue("--border").trim() || "#e5e7eb")
+                    .d3Force("charge", d3.forceManyBody().strength(-120))
+                    .d3Force("link", d3.forceLink().id(d => d.id).distance(60))
+                    .onNodeClick(node => {
+                        activeNodeInstance = node;
+                        infoPanel.querySelector(".grafo-info-type").textContent = node.type;
+                        infoPanel.querySelector(".grafo-info-title").textContent = node.label;
+                        infoPanel.style.display = "flex";
+                        updateInfoPos();
+                    })
+                    .onBackgroundClick(() => {
+                        infoPanel.style.display = "none";
+                        activeNodeInstance = null;
+                    })
+                    .onZoom(updateInfoPos)
+                    .onEngineTick(updateInfoPos)
+                    .onNodeHover(node => container.style.cursor = node ? "pointer" : "default");
+
+                activeGraphInstance.graphData({ nodes, links: edges });
+                setTimeout(() => { if (activeGraphInstance) activeGraphInstance.zoomToFit(400, 20); }, 100);
+
+                infoPanel.querySelector(".grafo-info-close").onclick = () => {
+                    infoPanel.style.display = "none";
+                    activeNodeInstance = null;
+                };
+            } catch (e) { console.error("ForceGraph error", e); }
+        }
+
+        function mountHeroDefaults() {
+            if (alunoToken) {
+                backLink.href = `dashboard.html?aluno=${encodeURIComponent(alunoToken)}`;
+            }
+        }
+
+        function toCodeTabsProxyUrl(url) {
+            const raw = String(url || "");
+            const queryIndex = raw.indexOf("?");
+            if (queryIndex === -1) {
+                return `https://api.codetabs.com/v1/proxy/?quest=${raw}`;
+            }
+            const base = raw.slice(0, queryIndex);
+            const query = raw.slice(queryIndex);
+            return `https://api.codetabs.com/v1/proxy/?quest=${base}${encodeURIComponent(query)}`;
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 8000) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+                clearTimeout(timeout);
+                return { ok: res.ok, text: await res.text() };
+            } catch (err) {
+                clearTimeout(timeout);
+                return { ok: false, reason: String(err) };
+            }
+        }
+
+        async function fetchRows() {
+            const stored = localStorage.getItem(LS_KEY) || DEFAULT_URL;
+            const candidates = [normalizeCsvUrl(stored), STUDENT_CSV_URL].filter(Boolean);
+
+            for (const url of candidates) {
+                try {
+                    // Tenta fetch direto
+                    let result = await fetchWithTimeout(url, 8000);
+
+                    // Se falhar, tenta com proxy codetabs
+                    if (!result.ok && url.includes("docs.google.com")) {
+                        const proxyUrl = toCodeTabsProxyUrl(url);
+                        result = await fetchWithTimeout(proxyUrl, 12000);
+                    }
+
+                    if (!result.ok) continue;
+
+                    const text = result.text;
+                    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+                    if (parsed.errors && parsed.errors.length) continue;
+                    if (!parsed.data || !parsed.data.length) continue;
+                    return parsed.data;
+                } catch (err) {
+                    console.warn("falha ao carregar csv", url, err);
+                    continue;
+                }
+            }
+            return [];
+        }
+
+        /* ═══════════════════════════════════════════════════
+           SUPABASE HELPERS
+        ═══════════════════════════════════════════════════ */
+        async function sbFetch(path) {
+            const cfg = window.SUPABASE_CONFIG;
+            const res = await fetch(cfg.url + "/rest/v1/" + path, {
+                headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key },
+            });
+            if (!res.ok) throw new Error("supabase " + res.status);
+            return res.json();
+        }
+
+        /* ── Avaliação: download PDF + extração de questões via HTML ── */
+        function initPdfViewer(avCode) {
+            const lower = avCode.toLowerCase();
+            const pdfPath = `avaliacoes/${lower}/${lower}.pdf`;
+            const htmlPath = `avaliacoes/${lower}/${lower}.html`;
+            const baseUrl = `avaliacoes/${lower}/`;
+
+            const drawerSec = document.getElementById("pdf-drawer-section");
+            const btnPdf = document.getElementById("btn-download-doc");
+            const btnHtml = document.getElementById("btn-open-html");
+
+            // Botão "ver atividade" aponta para o HTML (sempre que existir)
+            fetch(htmlPath, { method: "HEAD" }).then(r => {
+                if (r.ok) {
+                    drawerSec.style.display = "block";
+                    btnHtml.href = htmlPath;
+                }
+            }).catch(() => { });
+
+            // Botão "baixar" aponta para o PDF (se existir)
+            fetch(pdfPath, { method: "HEAD" }).then(r => {
+                if (r.ok) {
+                    drawerSec.style.display = "block";
+                    btnPdf.href = pdfPath;
+                } else {
+                    btnPdf.style.display = "none";
+                }
+            }).catch(() => { btnPdf.style.display = "none"; });
+
+            extractQuestionsFromHtml(htmlPath, baseUrl);
+        }
+
+        async function extractQuestionsFromHtml(url, baseUrl) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) return;
+                let html = await res.text();
+
+                // Substitui paths de imagem para o baseUrl correto
+                html = html.replace(/src="images\//g, `src="${baseUrl}images/`);
+
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const paragraphs = Array.from(doc.querySelectorAll("p"));
+
+                const questions = [];
+                let current = null;
+                let prevEmpty = true;
+
+                for (let i = 0; i < paragraphs.length; i++) {
+                    const p = paragraphs[i];
+                    const text = p.textContent.trim();
+                    const hasImg = p.querySelector("img") !== null;
+                    const isEmpty = !text && !hasImg;
+
+                    // Nova questão: parágrafo anterior vazio + este começa com N)
+                    if (prevEmpty && /^\d+\)/.test(text)) {
+                        if (current !== null) {
+                            questions.push(current);
+                        }
+                        current = { html: [] };
+                    }
+
+                    // Acumula parágrafos na questão atual
+                    if (current !== null) {
+                        current.html.push(p.outerHTML);
+                    }
+
+                    prevEmpty = isEmpty;
+                }
+
+                if (current !== null) {
+                    questions.push(current);
+                }
+
+                if (!questions.length) return;
+
+                questionItems = questions.map((q, idx) => ({
+                    codigo: `questão ${idx + 1}`,
+                    expectativa: "",
+                    nivel: { label: "" },
+                    questao: q.html.join(""),
+                    isHtml: true,
+                }));
+                questionSelect.innerHTML = "";
+                questionItems.forEach((_, i) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(i);
+                    opt.textContent = `questão ${i + 1}`;
+                    questionSelect.appendChild(opt);
+                });
+                setQuestion(0);
+            } catch (e) {
+                console.error("[Q] HTML extraction error:", e);
+            }
+        }
+
+        /* ── Relatório de ATIVIDADE via Supabase ── */
+        async function initActivityFromSupabase() {
+            mountHeroDefaults();
+
+            // 1. buscar aluno pelo token
+            const alunos = await sbFetch("alunos?token=eq." + encodeURIComponent(alunoToken) + "&select=id,nome,token,turma_id");
+            if (!alunos.length) {
+                sub.textContent = "aluno nao localizado.";
+                tableEmpty.textContent = "aluno nao encontrado.";
+                return;
+            }
+            const aluno = alunos[0];
+
+            // 2. buscar avaliação
+            const avs = await sbFetch("avaliacoes?id=eq." + encodeURIComponent(atividadeCod) + "&select=id,nome,peso,disciplina_id,anexo");
+            if (!avs.length) {
+                sub.textContent = aluno.nome + " · atividade nao localizada";
+                tableEmpty.textContent = "atividade nao encontrada.";
+                return;
+            }
+            const av = avs[0];
+
+            // 3. buscar nota do aluno nessa avaliação
+            const notas = await sbFetch("notas?aluno_id=eq." + aluno.id + "&avaliacao_id=eq." + av.id + "&select=nota");
+            const nota = notas.length ? notas[0].nota : null;
+
+            // 4. buscar questões desta avaliação (via desempenho_questoes → questoes → expectativas)
+            const dqIds = await sbFetch("desempenho_questoes?avaliacao_id=eq." + encodeURIComponent(av.id) + "&select=questao_id");
+            const questaoIds = [...new Set(dqIds.map(r => r.questao_id).filter(Boolean))];
+            const questoes = questaoIds.length
+                ? await sbFetch("questoes?id=in.(\"" + questaoIds.join("\",\"") + "\")&select=id,conteudo,tipo,nivel,expectativa_id,expectativas(id,descricao)")
+                : [];
+
+            // 4b. buscar acerto do aluno por questão nesta avaliação
+            const dqAluno = questaoIds.length
+                ? await sbFetch("desempenho_questoes?aluno_id=eq." + aluno.id + "&avaliacao_id=eq." + encodeURIComponent(av.id) + "&select=questao_id,acerto")
+                : [];
+            const acertoMap = {};
+            dqAluno.forEach(r => { acertoMap[r.questao_id] = r.acerto; });
+
+            // 4c. buscar média de acerto de TODOS os alunos por questão
+            const dqAll = questaoIds.length
+                ? await sbFetch("desempenho_questoes?avaliacao_id=eq." + encodeURIComponent(av.id) + "&select=questao_id,acerto")
+                : [];
+            const acertoAllMap = {};
+            const acertoCountMap = {};
+            dqAll.forEach(r => {
+                if (!acertoAllMap[r.questao_id]) { acertoAllMap[r.questao_id] = 0; acertoCountMap[r.questao_id] = 0; }
+                if (r.acerto !== null && r.acerto !== undefined) {
+                    acertoAllMap[r.questao_id] += Number(r.acerto);
+                    acertoCountMap[r.questao_id]++;
+                }
+            });
+            const mediaAcertoMap = {};
+            for (const qid in acertoAllMap) {
+                mediaAcertoMap[qid] = acertoCountMap[qid] > 0 ? acertoAllMap[qid] / acertoCountMap[qid] : null;
+            }
+
+            // Agrupar por expectativa
+            const expGroups = {};
+            questoes.forEach(q => {
+                const eid = q.expectativa_id;
+                if (!eid) return;
+                if (!expGroups[eid]) {
+                    const exp = q.expectativas || { id: eid, descricao: "expectativa sem descricao" };
+                    expGroups[eid] = { id: exp.id, descricao: exp.descricao, questoes: [] };
+                }
+                expGroups[eid].questoes.push(q);
+            });
+            const exps = Object.values(expGroups);
+
+            const expectRows = exps.map((exp, i) => {
+                const q = exp.questoes && exp.questoes.length ? exp.questoes[0] : null;
+                return {
+                    codigo: exp.id || ("obj-" + String(i + 1).padStart(2, "0")),
+                    expectativa: exp.descricao || "expectativa sem descricao",
+                    nivel: parseNivel(q ? q.nivel : ""),
+                    questao: q ? q.conteudo : "questao nao vinculada",
+                    gabarito: null
+                };
+            });
+
+            eyebrow.textContent = "atividade · " + av.id;
+            title.textContent = av.nome || av.id;
+            sub.textContent = aluno.nome;
+
+            renderPerformanceSummary(expectRows, { nota });
+            renderExpectativasTable(expectRows);
+            renderDevelopmentChart(expectRows);
+            renderQuestions(expectRows);
+
+            // Carrossel de questões
+            renderQuestionCarousel(questoes, acertoMap, mediaAcertoMap, av);
+
+            initPdfViewer(av.id);
+
+            // Grafo — expectativas + questoes numeradas + aulas da turma
+            const qNumMap = {};
+            questoes.forEach((q, i) => { qNumMap[q.id] = i + 1; });
+
+            const expIds = exps.map(e => e.id);
+            const aulasGrafoMap = new Map();
+            try {
+                for (const eid of expIds) {
+                    const rows = await sbFetch("aulas?turma_id=eq." + encodeURIComponent(aluno.turma_id)
+                        + "&expectativas=ilike.*" + encodeURIComponent(eid) + "*"
+                        + "&select=id,codigo,tema,expectativas");
+                    rows.forEach(a => { aulasGrafoMap.set(a.codigo, a); });
+                }
+            } catch (e) {}
+
+            const gNodes = [];
+            const gEdges = [];
+            exps.forEach(exp => {
+                gNodes.push({ id: exp.id, label: exp.id, type: "expectativa" });
+                exp.questoes.forEach(q => {
+                    const qId = "" + q.id;
+                    gNodes.push({ id: qId, label: "q" + (qNumMap[q.id] || "?") + " · " + q.id, type: "objeto" });
+                    gEdges.push({ source: exp.id, target: qId });
+                });
+            });
+            aulasGrafoMap.forEach(a => {
+                gNodes.push({ id: a.codigo, label: a.tema || a.codigo, type: "aula", _sbId: String(a.id) });
+                expIds.forEach(eid => {
+                    if ((a.expectativas || "").includes(eid))
+                        gEdges.push({ source: a.codigo, target: eid });
+                });
+            });
+            loadNotasKg().then(notasKg => {
+                addNotaNodes(notasKg, gNodes, gEdges);
+                renderForceGraph("activity-grafo-box", "activity-grafo-container", "activity-grafo-info", gNodes, gEdges);
+            });
+        }
+
+        /* ── Relatório de AULA via Supabase ── */
+        function showTextSection(sectionId, contentId, text) {
+            if (!text) return;
+            const sec = document.getElementById(sectionId);
+            const el = document.getElementById(contentId);
+            if (sec && el) {
+                el.innerHTML = '<p style="font-size:1.2rem;color:var(--text);line-height:1.6;margin:0">' +
+                    text.replace(/\n/g, "<br>") + '</p>';
+                sec.style.display = "block";
+            }
+        }
+
+        function renderMetaTags(container, tags) {
+            container.innerHTML = tags
+                .filter(t => t.value)
+                .map(t => '<span class="report-meta-item">' + t.label + ': ' + t.value + '</span>')
+                .join("");
+        }
+
+        function renderListBox(el, items, emptyMsg) {
+            if (!items || !items.length) {
+                el.innerHTML = '<div class="report-placeholder">' + (emptyMsg || "—") + '</div>';
+                return;
+            }
+            el.innerHTML = '<ul style="margin:0;padding-left:1.6rem;font-size:1.2rem;color:var(--text);line-height:1.8">' +
+                items.map(i => "<li>" + i + "</li>").join("") + "</ul>";
+        }
+
+        async function initLessonReport() {
+            // Esconder main de atividade, mostrar main de aula
+            document.querySelector("main").style.display = "none";
+            const lessonMain = document.getElementById("lesson-main");
+            lessonMain.style.display = "block";
+
+            const lBack = document.getElementById("lesson-back");
+            if (alunoToken && lBack) {
+                lBack.href = "dashboard.html?aluno=" + encodeURIComponent(alunoToken);
+            }
+
+            // 1. buscar aluno
+            const alunos = await sbFetch("alunos?token=eq." + encodeURIComponent(alunoToken) + "&select=id,nome,token,turma_id");
+            if (!alunos.length) {
+                document.getElementById("lesson-sub").textContent = "aluno nao localizado.";
+                return;
+            }
+            const aluno = alunos[0];
+
+            // 2. buscar aula pelo código + turma do aluno
+            let aulas = await sbFetch(
+                "aulas?codigo=eq." + encodeURIComponent(aulaCod) +
+                "&turma_id=eq." + encodeURIComponent(aluno.turma_id) +
+                "&select=*"
+            );
+            // fallback: buscar só pelo código
+            if (!aulas.length) {
+                aulas = await sbFetch("aulas?codigo=eq." + encodeURIComponent(aulaCod) + "&select=*&limit=1");
+            }
+            if (!aulas.length) {
+                document.getElementById("lesson-sub").textContent = aluno.nome + " · aula nao localizada";
+                return;
+            }
+            const aula = aulas[0];
+
+            // 3. buscar nomes de disciplina e escola
+            const [discRows, escolaRows] = await Promise.all([
+                aula.disciplina_id ? sbFetch("disciplinas?id=eq." + aula.disciplina_id + "&select=nome") : [],
+                aula.escola_id ? sbFetch("escolas?id=eq." + aula.escola_id + "&select=nome") : [],
+            ]);
+            const discNome = discRows.length ? discRows[0].nome : aula.disciplina_id || "";
+            const escolaNome = escolaRows.length ? escolaRows[0].nome : aula.escola_id || "";
+
+            // 4. hero
+            document.getElementById("lesson-eyebrow").textContent = "aula · " + (aula.codigo || "");
+            document.getElementById("lesson-title").textContent = aula.tema || aula.codigo || "aula";
+            document.getElementById("lesson-sub").textContent = aluno.nome + (aula.data ? " · " + aula.data : "");
+
+            // 5. meta tags
+            renderMetaTags(document.getElementById("lesson-meta"), [
+                { label: "data", value: aula.data },
+                { label: "disciplina", value: discNome },
+                { label: "escola", value: escolaNome },
+                { label: "turma", value: aula.turma_id },
+                { label: "ano", value: aula.ano },
+                { label: "períodos", value: aula.periodos },
+            ]);
+
+            // 6. objetos do conhecimento
+            const objetos = (aula.objetos_conhecimento || "").split(/[;,|\n]/).map(s => s.trim()).filter(Boolean);
+            renderListBox(document.getElementById("lesson-objetos"), objetos, "sem objetos do conhecimento.");
+
+            // 7. expectativas
+            const exps = (aula.expectativas || "").split(/[;,|\n]/).map(s => s.trim()).filter(Boolean);
+            renderListBox(document.getElementById("lesson-expectativas"), exps, "sem expectativas registradas.");
+
+            // 8. seções opcionais
+            showTextSection("lesson-material-section", "lesson-material", aula.material);
+            showTextSection("lesson-parecer-section", "lesson-parecer", aula.parecer);
+            showTextSection("lesson-obs-section", "lesson-obs", aula.observacao);
+
+            // 9. avaliação vinculada
+            if (aula.avaliacao_ref) {
+                const avSec = document.getElementById("lesson-av-section");
+                const avBox = document.getElementById("lesson-av");
+                // buscar nota do aluno nessa avaliação
+                const notas = await sbFetch("notas?aluno_id=eq." + aluno.id + "&avaliacao_id=eq." + encodeURIComponent(aula.avaliacao_ref) + "&select=nota");
+                const notaTxt = notas.length ? "nota: " + notas[0].nota : "sem nota registrada";
+                avBox.innerHTML = '<p style="font-size:1.2rem;color:var(--text);margin:0">' +
+                    aula.avaliacao_ref + ' — ' + notaTxt + '</p>';
+                avSec.style.display = "block";
+            }
+
+            // Grafo da Aula
+            const gNodes = [{ id: aula.codigo, label: aula.tema || aula.codigo, type: "aula", _sbId: String(aula.id) }];
+            const gEdges = [];
+            objetos.forEach(obj => {
+                gNodes.push({ id: obj, label: obj, type: "objeto" });
+                gEdges.push({ source: aula.codigo, target: obj });
+            });
+            exps.forEach(e => {
+                gNodes.push({ id: e, label: e, type: "expectativa" });
+                gEdges.push({ source: aula.codigo, target: e });
+            });
+            // questoes vinculadas às expectativas desta aula
+            let questoesAula = [];
+            try {
+                if (exps.length) {
+                    questoesAula = await sbFetch("questoes?expectativa_id=in.(\"" + exps.join("\",\"") + "\")&select=id,conteudo,expectativa_id");
+                }
+            } catch (e) {}
+            questoesAula.forEach((q, i) => {
+                const qId = "qa" + q.id;
+                gNodes.push({ id: qId, label: "q" + (i + 1) + " · " + q.id, type: "objeto" });
+                gEdges.push({ source: q.expectativa_id, target: qId });
+            });
+            loadNotasKg().then(notasKg => {
+                addNotaNodes(notasKg, gNodes, gEdges);
+                renderForceGraph("lesson-grafo-box", "lesson-grafo-container", "lesson-grafo-info", gNodes, gEdges);
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════
+           INIT — dispatch
+        ═══════════════════════════════════════════════════ */
+        async function initExpectationReport() {
+            document.querySelector("main").style.display = "none";
+            const expMain = document.getElementById("expectation-main");
+            expMain.style.display = "block";
+
+            if (alunoToken) {
+                document.getElementById("expectation-back").href = "dashboard.html?aluno=" + encodeURIComponent(alunoToken);
+            }
+
+            const alunos = await sbFetch("alunos?token=eq." + encodeURIComponent(alunoToken) + "&select=id,nome,token,turma_id");
+            if (!alunos.length) {
+                document.getElementById("expectation-sub").textContent = "aluno nao localizado.";
+                return;
+            }
+            const aluno = alunos[0];
+
+            let objExp = null;
+            if (expectativaCod.startsWith("exp-")) {
+                const rs = await sbFetch("expectativas?id=eq." + encodeURIComponent(expectativaCod) + "&select=*");
+                if (rs.length) objExp = rs[0];
+            } else {
+                const rs = await sbFetch("expectativas?descricao=eq." + encodeURIComponent(expectativaCod) + "&select=*");
+                if (rs.length) objExp = rs[0];
+            }
+            if (!objExp) {
+                objExp = { id: expectativaCod, descricao: expectativaCod };
+            }
+
+            document.getElementById("expectation-title").textContent = objExp.descricao;
+            document.getElementById("expectation-sub").textContent = aluno.nome;
+
+            // 1. Questoes/avaliacoes associadas
+            let questoes = [];
+            try {
+                questoes = await sbFetch("questoes?expectativa_id=eq." + encodeURIComponent(objExp.id) + "&select=id,conteudo,avaliacoes(nome)");
+            } catch (e) { }
+
+            const avsContent = questoes.map(q => `<div style="margin-bottom:0.8rem"><strong>avaliação:</strong> ${q.avaliacoes?.nome || '—'}<br><span style="color:var(--text-muted)">q. ${q.conteudo}</span></div>`);
+            renderListBox(document.getElementById("expectation-avaliacoes"), avsContent, "nenhuma questão encontrada.");
+
+            // 2. Aulas que o trabalharam
+            let aulas = [];
+            try {
+                aulas = await sbFetch("aulas?turma_id=eq." + encodeURIComponent(aluno.turma_id) + "&expectativas=ilike.*" + encodeURIComponent(objExp.id) + "*&select=*");
+            } catch (e) { }
+
+            // fallback se não achou pelo ID rigoroso, procura pela descrição
+            if (!aulas.length) {
+                try { aulas = await sbFetch("aulas?turma_id=eq." + encodeURIComponent(aluno.turma_id) + "&expectativas=ilike.*" + encodeURIComponent(objExp.descricao) + "*&select=*"); } catch (e) { }
+            }
+
+            renderListBox(document.getElementById("expectation-aulas"), aulas.map(a => `${a.codigo} — ${a.tema}`), "nenhuma aula cadastrada para sua turma.");
+
+            // 3. Objetos de Conhecimento
+            const objetos = aulas.flatMap(a => (a.objetos_conhecimento || "").split(/[;,|\n]/)).map(s => s.trim()).filter(Boolean);
+            renderListBox(document.getElementById("expectation-objetos"), [...new Set(objetos)], "nenhum objeto associado.");
+
+            // 4. Grafico de Desenvolvimento (mock mockado sobre Questoes se houver notas)
+            try {
+                const chartDataRows = [];
+                for (let i = 0; i < questoes.length; i++) {
+                    const q = questoes[i];
+                    const dqs = await sbFetch(`desempenho_questoes?aluno_id=eq.${aluno.id}&questao_id=eq.${q.id}&select=nota`);
+                    const nota = dqs.length ? dqs[0].nota : 3; // mock a score
+                    chartDataRows.push({ codigo: `q${i + 1}`, questao: q.conteudo, nivel: parseNivel(nota) });
+                }
+
+                // Se não tem questões associadas (ou DB tá vazio pra isso), usa os dados de desempenho de expectativas diretas
+                if (!chartDataRows.length) {
+                    const de = await sbFetch(`desempenho_expectativas?aluno_id=eq.${aluno.id}&expectativa_id=eq.${objExp.id}&select=nivel_dominio`);
+                    const dom = de.length ? de[0].nivel_dominio : 3;
+                    chartDataRows.push({ codigo: "média", questao: "desempenho geral", nivel: parseNivel(dom) });
+                }
+
+                const ctx = document.getElementById("expectation-development-chart");
+                if (ctx) {
+                    if (window.developmentChart) { window.developmentChart.destroy(); }
+                    window.developmentChart = new Chart(ctx, {
+                        type: "bar",
+                        data: {
+                            labels: chartDataRows.map(r => r.codigo),
+                            datasets: [{
+                                label: "nivel de desenvolvimento",
+                                data: chartDataRows.map(r => r.nivel.score),
+                                backgroundColor: chartDataRows.map(r => {
+                                    if (r.nivel.score <= 1) return "#fb9999";
+                                    if (r.nivel.score === 2) return "#ffcfa1";
+                                    if (r.nivel.score === 3) return "#f0f07c";
+                                    if (r.nivel.score === 4) return "#d0eea7";
+                                    return "#96e294";
+                                }),
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            scales: { y: { beginAtZero: true, max: 5 } },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+            } catch (e) { console.error(e); }
+
+            // 5. Grafo
+            const gNodes = [{ id: objExp.id, label: objExp.id, type: "expectativa" }];
+            const gEdges = [];
+            aulas.forEach(a => {
+                gNodes.push({ id: a.codigo, label: a.tema || a.codigo, type: "aula", _sbId: String(a.id) });
+                gEdges.push({ source: objExp.id, target: a.codigo });
+            });
+            [...new Set(objetos)].forEach(obj => {
+                gNodes.push({ id: obj, label: obj, type: "objeto" });
+                gEdges.push({ source: objExp.id, target: obj });
+            });
+            questoes.forEach((q, i) => {
+                const qId = "qe" + q.id;
+                gNodes.push({ id: qId, label: "q" + (i + 1) + " · " + q.id, type: "objeto" });
+                gEdges.push({ source: objExp.id, target: qId });
+            });
+            loadNotasKg().then(notasKg => {
+                addNotaNodes(notasKg, gNodes, gEdges);
+                renderForceGraph("expectation-grafo-box", "expectation-grafo-container", "expectation-grafo-info", gNodes, gEdges);
+            });
+        }
+
+        async function initReport() {
+            if (window.SUPABASE_CONFIG && expectativaCod) {
+                return initExpectationReport();
+            }
+            // Supabase + aula → relatório de aula
+            if (window.SUPABASE_CONFIG && aulaCod) {
+                return initLessonReport();
+            }
+            // Supabase + atividade → relatório de atividade via Supabase
+            if (window.SUPABASE_CONFIG && atividadeCod) {
+                return initActivityFromSupabase();
+            }
+
+            // CSV fallback (comportamento original)
+            mountHeroDefaults();
+
+            const rows = await fetchRows();
+            if (!rows.length) {
+                tableEmpty.textContent = "nao foi possivel carregar dados da planilha.";
+                return;
+            }
+
+            const students = processRows(rows);
+
+            const student = findStudent(students);
+            if (!student) {
+                tableEmpty.textContent = "aluno nao encontrado na planilha.";
+                sub.textContent = "aluno nao localizado.";
+                return;
+            }
+
+            const activity = pickActivity(student);
+            if (!activity) {
+                tableEmpty.textContent = "atividade nao encontrada para este aluno.";
+                sub.textContent = `${student.nome} · atividade nao localizada`;
+                return;
+            }
+
+            const rowsExpect = extractExpectativas(student, activity);
+
+            eyebrow.textContent = `atividade · ${activity.codigo}`;
+            title.textContent = `${activity.nome || activity.codigo}`;
+            sub.textContent = `${student.nome || student.token}`;
+
+            renderPerformanceSummary(rowsExpect, activity);
+            renderExpectativasTable(rowsExpect);
+            renderDevelopmentChart(rowsExpect);
+            renderQuestions(rowsExpect);
+            initPdfViewer(activity.codigo);
+        }
+
+        questionSelect.addEventListener("change", (e) => {
+            setQuestion(parseInt(e.target.value, 10) || 0);
+        });
+
+        questionPrev.addEventListener("click", () => {
+            setQuestion(questionIndex - 1);
+        });
+
+        questionNext.addEventListener("click", () => {
+            setQuestion(questionIndex + 1);
+        });
+
+        initReport();
+    </script>
+
+
+</body>
+
+</html>

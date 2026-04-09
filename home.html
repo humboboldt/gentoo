@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>home - blog de geografia</title>
+        <meta
+            name="description"
+            content="Blog educacional de geografia com navegação por ano escolar e tema."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="style.css" />
+        <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=YOUR_ADSENSE_PUBLISHER_ID"
+            crossorigin="anonymous"
+        ></script>
+
+        <style>
+            /* ── PAGE-SPECIFIC: home ────────────────────────────── */
+            /* all shared components moved to style.css */
+        </style>
+    </head>
+
+    <body>
+        <div class="app">
+            <div class="shell">
+                <!-- HEADER -->
+                <header>
+                    <div class="logo">professor gabriel</div>
+                    <div class="nav-actions">
+                        <nav class="nav-menu" id="navMenu">
+                            <a href="home.html" class="nav-link is-active"
+                                >home</a
+                            >
+                            <a
+                                href="postagem.html"
+                                class="nav-link"
+                                id="nav-postagem"
+                                >postagem</a
+                            >
+                        </nav>
+
+                        <button
+                            class="hamburger"
+                            id="hamburger"
+                            aria-label="menu"
+                        >
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- MAIN CONTENT -->
+                <main>
+                    <!-- HERO -->
+                    <section class="hero" aria-labelledby="heroTitle">
+                        <div class="hero-content">
+                            <div class="hero-meta">
+                                <span class="chip">blog educacional</span>
+                                <span class="chip">geografia</span>
+                            </div>
+                            <h1 class="hero-title" id="heroTitle">
+                                postagens por ano escolar e tema
+                            </h1>
+                            <p class="hero-subtitle">
+                                espaco para publicacao de conteudos do professor
+                                de geografia, com navegacao por 6, 7, 8, 9 ano
+                                do ensino fundamental e 1, 2, 3 ano do ensino
+                                medio.
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- FILTERS -->
+                    <section
+                        class="filters-grid"
+                        aria-label="filtros de navegacao"
+                    >
+                        <div class="filter-block">
+                            <h2 class="filter-title">
+                                navegacao por ano escolar
+                            </h2>
+                            <div
+                                class="filter-list"
+                                id="year-filter-list"
+                            ></div>
+                        </div>
+
+                        <div class="filter-block">
+                            <h2 class="filter-title">navegacao por tema</h2>
+                            <div
+                                class="filter-list"
+                                id="theme-filter-list"
+                            ></div>
+                        </div>
+
+                        <div class="filter-block">
+                            <h2 class="filter-title">buscar postagens</h2>
+                            <input
+                                type="search"
+                                id="search-input"
+                                placeholder="buscar por titulo ou conteudo"
+                            />
+                        </div>
+                    </section>
+
+                    <!-- POSTS -->
+                    <section
+                        class="content-section"
+                        aria-label="lista de postagens"
+                    >
+                        <div class="section-head">
+                            <h2 class="section-title">postagens publicadas</h2>
+                            <span
+                                class="section-meta"
+                                id="results-count"
+                            ></span>
+                        </div>
+                        <div id="posts-grid"></div>
+                        <p id="empty-state">
+                            nenhuma postagem encontrada com os filtros
+                            selecionados.
+                        </p>
+                    </section>
+
+                    <!-- FOOTER -->
+                    <footer>
+                        <p>blog de geografia · professor gabriel</p>
+                    </footer>
+                </main>
+            </div>
+            <!-- /shell -->
+        </div>
+        <!-- /app -->
+
+        <script src="blog-data.js"></script>
+        <script>
+            // ── THEME TOGGLE REMOVED ──
+            const html = document.documentElement;
+            html.setAttribute("data-theme", "light");
+
+            // ── MOBILE MENU ──────────────────────────────────────────
+            const hamburger = document.getElementById("hamburger");
+            const navMenu = document.getElementById("navMenu");
+
+            hamburger.addEventListener("click", () => {
+                navMenu.classList.toggle("active");
+                // Animate hamburger to X (optional but premium)
+                const spans = hamburger.querySelectorAll("span");
+                if (navMenu.classList.contains("active")) {
+                    spans[0].style.transform = "translateY(6px) rotate(45deg)";
+                    spans[1].style.opacity = "0";
+                    spans[2].style.transform =
+                        "translateY(-6px) rotate(-45deg)";
+                } else {
+                    spans[0].style.transform = "none";
+                    spans[1].style.opacity = "1";
+                    spans[2].style.transform = "none";
+                }
+            });
+
+            // Close menu when clicking links
+            document.querySelectorAll(".nav-link").forEach((link) => {
+                link.addEventListener("click", () => {
+                    navMenu.classList.remove("active");
+                    const spans = hamburger.querySelectorAll("span");
+                    spans[0].style.transform = "none";
+                    spans[1].style.opacity = "1";
+                    spans[2].style.transform = "none";
+                });
+            });
+
+            // ── BLOG FUNCTIONALITY ──────────────────────────────────
+            const THEME_KEY = "geo_blog_theme";
+            const yearFilterList = document.getElementById("year-filter-list");
+            const themeFilterList =
+                document.getElementById("theme-filter-list");
+            const searchInput = document.getElementById("search-input");
+            const postsGrid = document.getElementById("posts-grid");
+            const resultsCount = document.getElementById("results-count");
+            const emptyState = document.getElementById("empty-state");
+
+            const data = window.GEO_BLOG_DATA;
+            const yearIds = new Set(data.years.map((year) => year.id));
+            const themeNames = new Set(data.themes);
+
+            const params = new URLSearchParams(window.location.search);
+            let selectedYear = yearIds.has(params.get("ano"))
+                ? params.get("ano")
+                : "all";
+            let selectedTheme = themeNames.has(params.get("tema"))
+                ? params.get("tema")
+                : "all";
+            let searchValue = "";
+
+            function formatDate(isoDate) {
+                const [year, month, day] = isoDate.split("-");
+                return `${day}/${month}/${year}`;
+            }
+
+            function createFilterButton(label, value, activeValue, onClick) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className =
+                    "filter-btn" + (value === activeValue ? " is-active" : "");
+                button.textContent = label;
+                button.addEventListener("click", () => onClick(value));
+                return button;
+            }
+
+            function renderYearFilters() {
+                yearFilterList.innerHTML = "";
+                yearFilterList.appendChild(
+                    createFilterButton(
+                        "todos",
+                        "all",
+                        selectedYear,
+                        (value) => {
+                            selectedYear = value;
+                            updateView();
+                        },
+                    ),
+                );
+
+                data.years.forEach((year) => {
+                    yearFilterList.appendChild(
+                        createFilterButton(
+                            year.label,
+                            year.id,
+                            selectedYear,
+                            (value) => {
+                                selectedYear = value;
+                                updateView();
+                            },
+                        ),
+                    );
+                });
+            }
+
+            function renderThemeFilters() {
+                themeFilterList.innerHTML = "";
+                themeFilterList.appendChild(
+                    createFilterButton(
+                        "todos",
+                        "all",
+                        selectedTheme,
+                        (value) => {
+                            selectedTheme = value;
+                            updateView();
+                        },
+                    ),
+                );
+
+                data.themes.forEach((theme) => {
+                    themeFilterList.appendChild(
+                        createFilterButton(
+                            theme,
+                            theme,
+                            selectedTheme,
+                            (value) => {
+                                selectedTheme = value;
+                                updateView();
+                            },
+                        ),
+                    );
+                });
+            }
+
+            function filterPosts() {
+                return data.posts.filter((post) => {
+                    const matchYear =
+                        selectedYear === "all" || post.yearId === selectedYear;
+                    const matchTheme =
+                        selectedTheme === "all" || post.theme === selectedTheme;
+
+                    if (!matchYear || !matchTheme) {
+                        return false;
+                    }
+
+                    if (!searchValue) {
+                        return true;
+                    }
+
+                    const contentText = post.content
+                        .map((section) => {
+                            const paragraphs = Array.isArray(section.paragraphs)
+                                ? section.paragraphs.join(" ")
+                                : "";
+                            const list = Array.isArray(section.list)
+                                ? section.list.join(" ")
+                                : "";
+                            return `${section.heading} ${paragraphs} ${list}`;
+                        })
+                        .join(" ");
+
+                    const searchSource =
+                        `${post.title} ${post.excerpt} ${contentText}`.toLowerCase();
+                    return searchSource.includes(searchValue.toLowerCase());
+                });
+            }
+
+            function renderPosts(posts) {
+                postsGrid.innerHTML = "";
+
+                posts.forEach((post) => {
+                    const card = document.createElement("article");
+                    card.className = "post-card";
+
+                    const title = document.createElement("h3");
+                    title.className = "post-title";
+                    title.textContent = post.title;
+
+                    const meta = document.createElement("div");
+                    meta.className = "meta-row";
+
+                    const dateMeta = document.createElement("span");
+                    dateMeta.className = "meta-pill";
+                    dateMeta.textContent = formatDate(post.date);
+
+                    const yearMeta = document.createElement("span");
+                    yearMeta.className = "meta-pill";
+                    yearMeta.textContent = post.yearLabel;
+
+                    const themeMeta = document.createElement("span");
+                    themeMeta.className = "meta-pill";
+                    themeMeta.textContent = post.theme;
+
+                    meta.appendChild(dateMeta);
+                    meta.appendChild(yearMeta);
+                    meta.appendChild(themeMeta);
+
+                    const excerpt = document.createElement("p");
+                    excerpt.className = "post-excerpt";
+                    excerpt.textContent = post.excerpt;
+
+                    const link = document.createElement("a");
+                    link.className = "post-link";
+                    link.href = `postagem.html?id=${encodeURIComponent(post.id)}`;
+                    link.textContent = "ler postagem";
+
+                    card.appendChild(title);
+                    card.appendChild(meta);
+                    card.appendChild(excerpt);
+                    card.appendChild(link);
+                    postsGrid.appendChild(card);
+                });
+            }
+
+            function updateUrlState() {
+                const nextParams = new URLSearchParams();
+                if (selectedYear !== "all") nextParams.set("ano", selectedYear);
+                if (selectedTheme !== "all")
+                    nextParams.set("tema", selectedTheme);
+
+                const query = nextParams.toString();
+                const next = query
+                    ? `${window.location.pathname}?${query}`
+                    : window.location.pathname;
+                window.history.replaceState(null, "", next);
+            }
+
+            function updateView() {
+                renderYearFilters();
+                renderThemeFilters();
+
+                const filteredPosts = filterPosts();
+                renderPosts(filteredPosts);
+                resultsCount.textContent = `${filteredPosts.length} postagem(ns)`;
+                emptyState.style.display =
+                    filteredPosts.length === 0 ? "block" : "none";
+                updateUrlState();
+            }
+
+            searchInput.addEventListener("input", (event) => {
+                searchValue = event.target.value.trim();
+                updateView();
+            });
+
+            if (data.posts.length > 0) {
+                document.getElementById("nav-postagem").href =
+                    `postagem.html?id=${encodeURIComponent(data.posts[0].id)}`;
+            }
+
+            updateView();
+        </script>
+    </body>
+</html>

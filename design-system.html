@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playbook Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════
+   PLAYBOOK DESIGN SYSTEM — Unified
+   ════════════════════════════════════════════════════════════ */
+
+/* ── DESIGN TOKENS ──────────────────────────────────────── */
+:root {
+  /* Typography */
+  --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Manrope', sans-serif;
+
+  /* Ink & Text */
+  --ink: #262626;
+  --copy: #434140;
+  --muted: #585e71;
+  --subtle: #999;
+  --line: #e5e5e5;
+  --line-strong: #dadbdf;
+
+  /* Surfaces */
+  --surface-1: #fafafa;
+  --surface-2: #fafbfc;
+  --surface-3: #f5f6f7;
+  --white: #ffffff;
+
+  /* Dark */
+  --dark: #18191b;
+  --dark-surface: #23242a;
+
+  /* Accents */
+  --purple: #7b54f2;
+  --pink: #ff667e;
+  --peach: #ffab6f;
+  --lilac: #cc8de6;
+  --gold: #c19443;
+  --blue: #1d44df;
+  --green: #6ab45d;
+  --teal: #3ec3cc;
+  --orange: #f25c11;
+
+  /* Gradients */
+  --gradient-main: linear-gradient(89.02deg, #7b54f2 0.75%, #ff667e 46.61%, #ffab6f 102.01%);
+  --gradient-spectrum: linear-gradient(153deg, #f8d79a 8%, #e76385 26%, #4280cc 55%, #5f3d89 100%);
+
+  /* Shadows */
+  --shadow-soft: 0 10px 24px rgba(60,60,60,0.08);
+  --shadow-large: 0 24px 60px rgba(23,23,26,0.08);
+  --shadow-card: 0 2px 8px rgba(60,60,60,0.04);
+
+  /* Radius */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+
+  /* Transitions */
+  --fast: 160ms ease;
+  --base: 260ms cubic-bezier(.4,0,.2,1);
+  --slow: 700ms cubic-bezier(.16,1,.3,1);
+
+  /* Border */
+  --border: 0.75px solid rgba(229,229,229,0.9);
+  --border-card: 0.75px solid rgba(229,229,229,0.9);
+}
+
+/* ── RESET & BASE ───────────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0; padding: 0; box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--surface-1);
+  color: var(--ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(0,0,0,0.015) 79px 80px),
+    repeating-linear-gradient(0deg, transparent 0 79px, rgba(0,0,0,0.015) 79px 80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+::selection {
+  background: rgba(123,84,242,0.15);
+  color: var(--ink);
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+/* ── CONTAINER ──────────────────────────────────────────── */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 32px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── SCROLL REVEAL ──────────────────────────────────────── */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity var(--slow), transform var(--slow);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── GRADIENT TEXT ───────────────────────────────────────── */
+.gradient-text {
+  background-image: var(--gradient-main);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+/* ── EYEBROW ────────────────────────────────────────────── */
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: var(--gradient-main);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.eyebrow .gradient-text {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* ════════════════════════════════════════════════════════════
+   1. STICKY NAV
+   ════════════════════════════════════════════════════════════ */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 12px 0;
+  background: rgba(250,250,250,0.72);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 0.75px solid rgba(229,229,229,0.5);
+}
+
+.nav .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.nav-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--gradient-main);
+  flex-shrink: 0;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--copy);
+  background: transparent;
+  border: 0.75px solid transparent;
+  cursor: pointer;
+  transition: all var(--fast);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(229,229,229,0.6);
+}
+
+.nav-link.is-active {
+  background: var(--ink);
+  color: var(--white);
+  border-color: var(--ink);
+}
+
+/* ════════════════════════════════════════════════════════════
+   2. HERO
+   ════════════════════════════════════════════════════════════ */
+.hero {
+  padding: 80px 0 60px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.hero-eyebrow {
+  margin-bottom: 20px;
+}
+
+.hero-headline {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 5vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+
+.hero-lede {
+  font-size: 1.1rem;
+  color: var(--muted);
+  line-height: 1.6;
+  max-width: 480px;
+  margin-bottom: 28px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 28px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 0.75px solid transparent;
+  cursor: pointer;
+  transition: all var(--base);
+  text-decoration: none;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.btn--primary:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--copy);
+  border-color: var(--line);
+}
+
+.btn--ghost:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.btn--dark {
+  background: var(--white);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.btn--dark:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.hero-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  border: 0.75px solid;
+}
+
+.pill--purple { background: rgba(123,84,242,0.08); color: var(--purple); border-color: rgba(123,84,242,0.15); }
+.pill--pink { background: rgba(255,102,126,0.08); color: var(--pink); border-color: rgba(255,102,126,0.15); }
+.pill--gold { background: rgba(193,148,67,0.08); color: var(--gold); border-color: rgba(193,148,67,0.15); }
+.pill--teal { background: rgba(62,195,204,0.08); color: var(--teal); border-color: rgba(62,195,204,0.15); }
+.pill--blue { background: rgba(29,68,223,0.08); color: var(--blue); border-color: rgba(29,68,223,0.15); }
+
+/* Hero Poster */
+.hero-poster {
+  position: relative;
+  min-height: 420px;
+}
+
+.poster-main {
+  background: var(--white);
+  border: var(--border-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
+}
+
+.poster-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 0.75px solid rgba(229,229,229,0.6);
+}
+
+.poster-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.poster-dot--r { background: #ff667e; }
+.poster-dot--y { background: #ffab6f; }
+.poster-dot--g { background: #6ab45d; }
+
+.poster-topbar-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--subtle);
+  margin-left: 8px;
+}
+
+.poster-stage {
+  padding: 24px;
+  min-height: 200px;
+  background: var(--surface-3);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.poster-cell {
+  border-radius: var(--radius-sm);
+  min-height: 80px;
+}
+
+.poster-cell--grad { background: var(--gradient-main); }
+.poster-cell--spec { background: var(--gradient-spectrum); }
+.poster-cell--light { background: var(--white); border: var(--border-card); }
+.poster-cell--dark { background: var(--dark); }
+
+.poster-dark {
+  position: absolute;
+  right: -20px;
+  bottom: -20px;
+  width: 200px;
+  background: var(--dark);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  color: var(--white);
+  z-index: 3;
+  box-shadow: var(--shadow-large);
+}
+
+.poster-dark-stat {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.poster-dark-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-top: 2px;
+}
+
+.poster-dark-bar {
+  margin-top: 12px;
+  height: 4px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.poster-dark-bar-fill {
+  height: 100%;
+  width: 72%;
+  background: var(--gradient-main);
+  border-radius: 2px;
+}
+
+.poster-float {
+  position: absolute;
+  z-index: 4;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 0.75px solid rgba(255,255,255,0.3);
+  animation: drift 6s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+.poster-float--1 {
+  top: 10px;
+  right: 40px;
+  background: rgba(123,84,242,0.15);
+  color: var(--purple);
+  animation-delay: 0s;
+}
+
+.poster-float--2 {
+  top: 50%;
+  left: -16px;
+  background: rgba(255,102,126,0.15);
+  color: var(--pink);
+  animation-delay: -2s;
+}
+
+.poster-float--3 {
+  bottom: 60px;
+  right: 60px;
+  background: rgba(62,195,204,0.15);
+  color: var(--teal);
+  animation-delay: -4s;
+}
+
+@keyframes drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION BASE
+   ════════════════════════════════════════════════════════════ */
+.section {
+  padding: 80px 0;
+}
+
+.section-header {
+  margin-bottom: 48px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-top: 12px;
+}
+
+.section-subtitle {
+  font-size: 1rem;
+  color: var(--muted);
+  margin-top: 12px;
+  max-width: 560px;
+  line-height: 1.6;
+}
+
+/* ════════════════════════════════════════════════════════════
+   3. ESSENCIA (Principles)
+   ════════════════════════════════════════════════════════════ */
+.principles-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.principle-card {
+  background: var(--white);
+  border: var(--border-card);
+  border-radius: var(--radius-xl);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--base), box-shadow var(--base);
+}
+
+.principle-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft);
+}
+
+.principle-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.principle-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+
+.principle-desc {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ════════════════════════════════════════════════════════════
+   4. CORES (Palette)
+   ════════════════════════════════════════════════════════════ */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.token-card {
+  background: var(--white);
+  border: var(--border-card);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--base), box-shadow var(--base);
+}
+
+.token-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+
+.token-swatch {
+  height: 80px;
+  width: 100%;
+}
+
+.token-info {
+  padding: 14px 16px;
+}
+
+.token-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.token-hex {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--subtle);
+  letter-spacing: 0.02em;
+}
+
+.token-usage {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+/* ════════════════════════════════════════════════════════════
+   5. GRADIENTES
+   ════════════════════════════════════════════════════════════ */
+.gradient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+.gradient-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gradient-text-demo {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.gradient-strip {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gradient-main);
+}
+
+.gradient-surfaces {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gradient-surface-box {
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gradient-surface-box--light {
+  background: var(--white);
+  border: var(--border-card);
+  box-shadow: var(--shadow-card);
+  color: var(--copy);
+}
+
+.gradient-surface-box--blur {
+  background: rgba(250,250,250,0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: var(--border-card);
+  color: var(--copy);
+}
+
+.gradient-surface-box--dark {
+  background: var(--dark);
+  color: var(--white);
+  border: 0.75px solid rgba(255,255,255,0.06);
+}
+
+.gradient-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.blob-demo {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  min-height: 260px;
+  background: var(--surface-3);
+  border: var(--border-card);
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.6;
+}
+
+.blob--purple {
+  width: 180px;
+  height: 180px;
+  background: var(--purple);
+  top: -40px;
+  left: -20px;
+}
+
+.blob--pink {
+  width: 150px;
+  height: 150px;
+  background: var(--pink);
+  bottom: -30px;
+  right: -10px;
+}
+
+.blob--peach {
+  width: 120px;
+  height: 120px;
+  background: var(--peach);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.blob-glass {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 0.75px solid rgba(255,255,255,0.6);
+  border-radius: var(--radius-lg);
+  padding: 24px 32px;
+  text-align: center;
+  z-index: 2;
+}
+
+.blob-glass-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.blob-glass-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.spectrum-banner {
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  background: var(--gradient-spectrum);
+  color: var(--white);
+  text-align: center;
+}
+
+.spectrum-banner-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.spectrum-banner-sub {
+  font-size: 13px;
+  opacity: 0.85;
+  margin-top: 6px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   6. COMPONENTES
+   ════════════════════════════════════════════════════════════ */
+.components-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.comp-card {
+  background: var(--white);
+  border: var(--border-card);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.comp-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 0.75px solid rgba(229,229,229,0.6);
+}
+
+.comp-card-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.comp-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(123,84,242,0.08);
+  color: var(--purple);
+}
+
+.comp-body {
+  padding: 24px 20px;
+}
+
+/* Buttons component */
+.comp-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comp-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tabs component */
+.comp-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.comp-tab {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--copy);
+  background: var(--surface-3);
+  border: 0.75px solid transparent;
+  cursor: pointer;
+  transition: all var(--fast);
+}
+
+.comp-tab:hover {
+  border-color: var(--line);
+}
+
+.comp-tab.is-active {
+  background: var(--ink);
+  color: var(--white);
+}
+
+/* Template cards */
+.comp-templates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.comp-template {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: var(--border-card);
+}
+
+.comp-template-thumb {
+  height: 56px;
+  width: 100%;
+}
+
+.comp-template-label {
+  padding: 6px 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--copy);
+  background: var(--white);
+}
+
+/* Preview card */
+.comp-preview {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.comp-preview-thumb {
+  width: 80px;
+  height: 60px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.comp-preview-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.comp-preview-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* Bento demo */
+.comp-bento {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+}
+
+.comp-bento-card {
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100px;
+}
+
+.comp-bento-card--light {
+  background: var(--surface-3);
+  border: var(--border-card);
+}
+
+.comp-bento-card--dark {
+  background: var(--dark);
+  color: var(--white);
+}
+
+.comp-bento-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.comp-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.comp-metric-chip--light {
+  background: rgba(123,84,242,0.08);
+  color: var(--purple);
+}
+
+.comp-metric-chip--dark {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.8);
+}
+
+/* Nav mock */
+.comp-nav-mock {
+  background: var(--surface-3);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.comp-nav-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.comp-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.comp-nav-links {
+  display: flex;
+  gap: 12px;
+}
+
+.comp-nav-link {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--subtle);
+}
+
+.comp-nav-link.is-active {
+  color: var(--ink);
+}
+
+.comp-nav-cta {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* ════════════════════════════════════════════════════════════
+   7. SLIDES SECTION (DARK)
+   ════════════════════════════════════════════════════════════ */
+.section--dark {
+  background: var(--dark);
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+
+.section--dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(123,84,242,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 70% 80%, rgba(255,102,126,0.08) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.slides-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.slides-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.slide-note-card {
+  background: rgba(255,255,255,0.04);
+  border: 0.75px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: background var(--base);
+}
+
+.slide-note-card:hover {
+  background: rgba(255,255,255,0.07);
+}
+
+.slide-note-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(123,84,242,0.2);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--purple);
+  margin-bottom: 10px;
+}
+
+.slide-note-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.slide-note-desc {
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  line-height: 1.4;
+}
+
+/* ── DECK PANEL ─────────────────────────────────────────── */
+.deck-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.deck-header {
+  margin-bottom: 16px;
+}
+
+.deck-header .eyebrow {
+  margin-bottom: 8px;
+}
+
+.deck-header .eyebrow::before {
+  background: var(--purple);
+}
+
+.deck-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  margin-bottom: 12px;
+}
+
+.deck-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 0.75px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all var(--fast);
+}
+
+.deck-btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--white);
+  border-color: rgba(255,255,255,0.2);
+}
+
+.deck-counter {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.4);
+  min-width: 56px;
+  text-align: center;
+}
+
+/* ── DECK STAGE ─────────────────────────────────────────── */
+.deck-stage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  border: 0.75px solid rgba(255,255,255,0.08);
+  background: var(--white);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-large);
+  container-type: inline-size;
+}
+
+.deck-stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  border-radius: 0;
+  border: none;
+  aspect-ratio: auto;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ── DECK NOTE & THUMBS ────────────────────────────────── */
+.deck-note {
+  font-size: 13px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 12px;
+  min-height: 20px;
+  line-height: 1.4;
+}
+
+.deck-thumbs {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.deck-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.04);
+  border: 0.75px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: all var(--fast);
+  min-width: 60px;
+}
+
+.deck-thumb:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.15);
+}
+
+.deck-thumb.is-active {
+  background: rgba(123,84,242,0.15);
+  border-color: rgba(123,84,242,0.3);
+}
+
+.deck-thumb-num {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(255,255,255,0.6);
+}
+
+.deck-thumb.is-active .deck-thumb-num {
+  color: var(--purple);
+}
+
+.deck-thumb-label {
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── SLIDE BASE ─────────────────────────────────────────── */
+.deck-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--slow), transform var(--slow);
+  transform: translateX(30px);
+}
+
+.deck-slide.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.slide-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Shell variants */
+.slide-shell--light {
+  background: var(--white);
+}
+
+.slide-shell--light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(123,84,242,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 85% 90%, rgba(255,102,126,0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.slide-shell--soft {
+  background: var(--surface-3);
+}
+
+.slide-shell--soft::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(204,141,230,0.1) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.slide-shell--dark {
+  background: var(--dark);
+  color: var(--white);
+}
+
+.slide-shell--dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(123,84,242,0.15) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(255,102,126,0.1) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.slide-shell--closing {
+  background: var(--gradient-spectrum);
+  color: var(--white);
+}
+
+.slide-shell--closing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.08);
+  pointer-events: none;
+}
+
+/* ── SLIDE 1: COVER ─────────────────────────────────────── */
+.slide-grid--cover {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqw;
+  padding: 4cqw 5cqw;
+  align-items: center;
+}
+
+.slide-cover-left {
+  position: relative;
+  z-index: 2;
+}
+
+.slide-kicker {
+  font-family: var(--font-display);
+  font-size: var(--slide-caption, clamp(0.6rem, 0.85cqw, 1rem));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 1.5cqh;
+  display: flex;
+  align-items: center;
+  gap: 0.8cqw;
+}
+
+.slide-kicker::before {
+  content: "";
+  width: 2cqw;
+  height: 2px;
+  background: var(--gradient-main);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.slide-kicker .gradient-text {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.slide-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4cqw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.slide-copy {
+  font-size: clamp(0.7rem, 1.1cqw, 1.2rem);
+  color: var(--muted);
+  margin-top: 1.5cqh;
+  line-height: 1.5;
+  max-width: 90%;
+}
+
+.slide-shell--dark .slide-copy {
+  color: rgba(255,255,255,0.6);
+}
+
+.slide-tags {
+  display: flex;
+  gap: 0.6cqw;
+  margin-top: 2cqh;
+  flex-wrap: wrap;
+}
+
+.slide-tag {
+  display: inline-flex;
+  padding: 0.3cqw 1cqw;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.5rem, 0.7cqw, 0.8rem);
+  font-weight: 700;
+  border: 0.75px solid;
+}
+
+.slide-tag--purple { background: rgba(123,84,242,0.08); color: var(--purple); border-color: rgba(123,84,242,0.15); }
+.slide-tag--pink { background: rgba(255,102,126,0.08); color: var(--pink); border-color: rgba(255,102,126,0.15); }
+.slide-tag--teal { background: rgba(62,195,204,0.08); color: var(--teal); border-color: rgba(62,195,204,0.15); }
+
+.slide-cover-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-box {
+  border-radius: clamp(8px, 1.2cqw, 18px);
+  overflow: hidden;
+}
+
+.slide-box--gradient {
+  height: 10cqh;
+  background: var(--gradient-main);
+}
+
+.slide-box--thumbgrid {
+  background: var(--surface-3);
+  border: 0.75px solid rgba(229,229,229,0.6);
+  padding: 1.2cqw;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.8cqw;
+}
+
+.slide-mini-thumb {
+  border-radius: clamp(4px, 0.6cqw, 10px);
+  height: 5cqh;
+}
+
+/* ── SLIDE 2: SPLIT/CONTENT ─────────────────────────────── */
+.slide-grid--split {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  height: 100%;
+}
+
+.slide-split-left {
+  padding: 4cqw 3.5cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.8cqw, 3rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5cqh;
+}
+
+.slide-stacked-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  margin-top: 2cqh;
+}
+
+.slide-small-box {
+  border-radius: clamp(6px, 0.8cqw, 12px);
+  padding: 1cqw 1.5cqw;
+  font-family: var(--font-display);
+  font-size: clamp(0.55rem, 0.75cqw, 0.9rem);
+  font-weight: 600;
+}
+
+.slide-small-box--light {
+  background: var(--surface-3);
+  border: 0.75px solid rgba(229,229,229,0.6);
+  color: var(--copy);
+}
+
+.slide-small-box--accent {
+  background: rgba(123,84,242,0.08);
+  border: 0.75px solid rgba(123,84,242,0.15);
+  color: var(--purple);
+}
+
+.slide-split-right {
+  padding: 3cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-browser {
+  width: 100%;
+  background: var(--white);
+  border-radius: clamp(8px, 1.2cqw, 16px);
+  border: 0.75px solid rgba(229,229,229,0.8);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+
+.slide-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 1cqw 1.5cqw;
+  border-bottom: 0.75px solid rgba(229,229,229,0.6);
+  background: var(--surface-2);
+}
+
+.slide-browser-dot {
+  width: 0.8cqw;
+  height: 0.8cqw;
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+}
+
+.slide-browser-dot--r { background: #ff667e; }
+.slide-browser-dot--y { background: #ffab6f; }
+.slide-browser-dot--g { background: #6ab45d; }
+
+.slide-browser-url {
+  flex: 1;
+  margin-left: 0.8cqw;
+  height: 1.6cqw;
+  min-height: 12px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.slide-browser-body {
+  display: grid;
+  grid-template-columns: 0.25fr 1fr;
+  min-height: 16cqh;
+}
+
+.slide-browser-sidebar {
+  background: var(--surface-2);
+  padding: 1.2cqw;
+  border-right: 0.75px solid rgba(229,229,229,0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+}
+
+.slide-browser-sidebar-line {
+  height: 0.6cqw;
+  min-height: 4px;
+  border-radius: 2px;
+  background: rgba(0,0,0,0.06);
+}
+
+.slide-browser-sidebar-line:first-child {
+  background: rgba(123,84,242,0.2);
+}
+
+.slide-browser-board {
+  padding: 1.2cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.slide-browser-hero {
+  height: 5cqh;
+  border-radius: clamp(4px, 0.5cqw, 8px);
+  background: var(--gradient-main);
+}
+
+.slide-browser-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.6cqw;
+}
+
+.slide-browser-cell {
+  height: 4cqh;
+  border-radius: clamp(3px, 0.4cqw, 6px);
+  background: var(--surface-3);
+  border: 0.75px solid rgba(229,229,229,0.5);
+}
+
+/* ── SLIDE 3: DIAGRAM ───────────────────────────────────── */
+.slide-grid--diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4cqw 5cqw;
+  gap: 3cqh;
+}
+
+.slide-diagram-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.4cqw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-diagram-nodes {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  width: 100%;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-diagram-node {
+  background: var(--white);
+  border: 1.5px solid rgba(123,84,242,0.2);
+  border-radius: clamp(10px, 1.5cqw, 20px);
+  padding: 2cqw;
+  text-align: center;
+  flex: 1;
+  max-width: 22cqw;
+  box-shadow: 0 4px 16px rgba(123,84,242,0.06);
+}
+
+.slide-shell--dark .slide-diagram-node {
+  background: var(--dark-surface);
+  border-color: rgba(123,84,242,0.3);
+}
+
+.slide-diagram-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3cqw;
+  height: 3cqw;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  background: rgba(123,84,242,0.1);
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.9cqw, 1rem);
+  font-weight: 800;
+  color: var(--purple);
+  margin-bottom: 0.8cqh;
+}
+
+.slide-diagram-node-title {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.95cqw, 1.1rem);
+  font-weight: 700;
+  margin-bottom: 0.3cqh;
+}
+
+.slide-diagram-node-desc {
+  font-size: clamp(0.5rem, 0.7cqw, 0.85rem);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.slide-shell--dark .slide-diagram-node-desc {
+  color: rgba(255,255,255,0.5);
+}
+
+.slide-diagram-line {
+  width: 3cqw;
+  border-top: 2px dashed rgba(123,84,242,0.3);
+  flex-shrink: 0;
+}
+
+/* ── SLIDE 4: GALLERY ───────────────────────────────────── */
+.slide-grid--gallery {
+  display: flex;
+  flex-direction: column;
+  padding: 3cqw 4cqw;
+  gap: 1.5cqw;
+}
+
+.slide-gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-gallery-title {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.8cqw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.slide-gallery-filter {
+  display: flex;
+  gap: 0.5cqw;
+}
+
+.slide-gallery-filter-pill {
+  padding: 0.3cqw 0.8cqw;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.45rem, 0.6cqw, 0.7rem);
+  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.slide-gallery-filter-pill.is-active {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.slide-gallery-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1cqw;
+  flex: 1;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-gallery-card {
+  border-radius: clamp(6px, 0.8cqw, 14px);
+  overflow: hidden;
+  border: 0.75px solid rgba(229,229,229,0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+.slide-gallery-card-thumb {
+  flex: 1;
+  min-height: 8cqh;
+}
+
+.slide-gallery-card-info {
+  padding: 0.8cqw;
+  background: var(--white);
+}
+
+.slide-gallery-card-name {
+  font-family: var(--font-display);
+  font-size: clamp(0.45rem, 0.65cqw, 0.75rem);
+  font-weight: 700;
+}
+
+.slide-gallery-card-meta {
+  font-size: clamp(0.4rem, 0.55cqw, 0.65rem);
+  color: var(--subtle);
+  margin-top: 1px;
+}
+
+.slide-gallery-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8cqw 0;
+  border-top: 0.75px solid rgba(229,229,229,0.5);
+  position: relative;
+  z-index: 2;
+}
+
+.slide-gallery-footer-text {
+  font-size: clamp(0.4rem, 0.6cqw, 0.7rem);
+  color: var(--subtle);
+}
+
+.slide-gallery-footer-dots {
+  display: flex;
+  gap: 0.4cqw;
+}
+
+.slide-gallery-footer-dot {
+  width: 0.5cqw;
+  height: 0.5cqw;
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.slide-gallery-footer-dot.is-active {
+  background: var(--purple);
+}
+
+/* ── SLIDE 5: QUOTE ─────────────────────────────────────── */
+.slide-grid--quote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6cqw 8cqw;
+  text-align: center;
+}
+
+.slide-quote-mark {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6cqw, 8rem);
+  line-height: 0.6;
+  color: var(--purple);
+  opacity: 0.25;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-quote-text {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2cqw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  max-width: 85%;
+  position: relative;
+  z-index: 2;
+  margin-top: 1cqh;
+}
+
+.slide-quote-author {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  margin-top: 3cqh;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-quote-avatar {
+  width: 3.5cqw;
+  height: 3.5cqw;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  background: var(--gradient-main);
+  flex-shrink: 0;
+}
+
+.slide-quote-info {
+  text-align: left;
+}
+
+.slide-quote-name {
+  font-family: var(--font-display);
+  font-size: clamp(0.55rem, 0.85cqw, 1rem);
+  font-weight: 700;
+}
+
+.slide-quote-role {
+  font-size: clamp(0.5rem, 0.7cqw, 0.85rem);
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.slide-shell--light .slide-quote-glow {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40cqw;
+  height: 40cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(123,84,242,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ── SLIDE 6: METRICS (DARK) ────────────────────────────── */
+.slide-grid--metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100%;
+  padding: 4cqw 5cqw;
+  gap: 3cqw;
+  align-items: center;
+}
+
+.slide-metrics-left {
+  position: relative;
+  z-index: 2;
+}
+
+.slide-metrics-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1cqw;
+}
+
+.slide-kpi {
+  background: rgba(255,255,255,0.06);
+  border: 0.75px solid rgba(255,255,255,0.08);
+  border-radius: clamp(8px, 1cqw, 14px);
+  padding: 1.5cqw;
+  text-align: center;
+}
+
+.slide-kpi-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.5cqw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background-image: var(--gradient-main);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.slide-kpi-label {
+  font-size: clamp(0.45rem, 0.65cqw, 0.8rem);
+  color: rgba(255,255,255,0.45);
+  margin-top: 0.3cqh;
+}
+
+.slide-chart-mock {
+  background: rgba(255,255,255,0.04);
+  border: 0.75px solid rgba(255,255,255,0.06);
+  border-radius: clamp(8px, 1cqw, 14px);
+  padding: 1.5cqw;
+  height: 8cqh;
+  position: relative;
+  overflow: hidden;
+}
+
+.slide-chart-line {
+  position: absolute;
+  bottom: 2cqw;
+  left: 1.5cqw;
+  right: 1.5cqw;
+  height: 40%;
+  border-bottom: 2px solid rgba(123,84,242,0.5);
+  border-radius: 0 0 50% 0;
+}
+
+.slide-chart-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(123,84,242,0.08) 0%, transparent 100%);
+}
+
+/* ── SLIDE 7: TIMELINE ──────────────────────────────────── */
+.slide-grid--timeline {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 5cqw 6cqw;
+  gap: 4cqh;
+}
+
+.slide-timeline-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.4cqw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-timeline {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-timeline::before {
+  content: "";
+  position: absolute;
+  top: clamp(8px, 0.9cqw, 14px);
+  left: 5%;
+  right: 5%;
+  height: 2px;
+  background: var(--line);
+}
+
+.slide-shell--dark .slide-timeline::before {
+  background: rgba(255,255,255,0.1);
+}
+
+.slide-timeline-item {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  padding-top: 2.5cqw;
+}
+
+.slide-timeline-dot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(10px, 1.2cqw, 18px);
+  height: clamp(10px, 1.2cqw, 18px);
+  border-radius: 50%;
+  background: var(--purple);
+  border: 3px solid var(--white);
+  z-index: 1;
+}
+
+.slide-shell--dark .slide-timeline-dot {
+  border-color: var(--dark);
+}
+
+.slide-timeline-year {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.95cqw, 1.1rem);
+  font-weight: 800;
+  color: var(--purple);
+  margin-bottom: 0.4cqh;
+}
+
+.slide-timeline-text {
+  font-size: clamp(0.5rem, 0.7cqw, 0.85rem);
+  color: var(--muted);
+  line-height: 1.3;
+  padding: 0 0.5cqw;
+}
+
+.slide-shell--dark .slide-timeline-text {
+  color: rgba(255,255,255,0.45);
+}
+
+/* ── SLIDE 8: CLOSING ───────────────────────────────────── */
+.slide-grid--closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6cqw;
+  text-align: center;
+}
+
+.slide-closing-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5cqw, 5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--white);
+  position: relative;
+  z-index: 2;
+}
+
+.slide-closing-subtitle {
+  font-size: clamp(0.7rem, 1.1cqw, 1.3rem);
+  color: rgba(255,255,255,0.7);
+  margin-top: 1.5cqh;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-closing-pills {
+  display: flex;
+  gap: 0.8cqw;
+  margin-top: 3cqh;
+  position: relative;
+  z-index: 2;
+}
+
+.slide-closing-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.8cqw 2cqw;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.55rem, 0.8cqw, 0.95rem);
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all var(--base);
+}
+
+.slide-closing-btn--primary {
+  background: var(--white);
+  color: var(--ink);
+}
+
+.slide-closing-btn--ghost {
+  background: rgba(255,255,255,0.15);
+  color: var(--white);
+  border: 0.75px solid rgba(255,255,255,0.3);
+}
+
+.slide-closing-card {
+  margin-top: 3cqh;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 0.75px solid rgba(255,255,255,0.2);
+  border-radius: clamp(10px, 1.5cqw, 20px);
+  padding: 1.5cqw 3cqw;
+  font-family: var(--font-display);
+  font-size: clamp(0.5rem, 0.7cqw, 0.85rem);
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  position: relative;
+  z-index: 2;
+}
+
+/* ════════════════════════════════════════════════════════════
+   8. REGRAS PRATICAS
+   ════════════════════════════════════════════════════════════ */
+.rules-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.rules-card {
+  background: var(--white);
+  border: var(--border-card);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  box-shadow: var(--shadow-card);
+}
+
+.rules-card-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rules-card-title-badge {
+  display: inline-flex;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rules-card-title-badge--do {
+  background: rgba(106,180,93,0.12);
+  color: var(--green);
+}
+
+.rules-card-title-badge--code {
+  background: rgba(123,84,242,0.08);
+  color: var(--purple);
+}
+
+.rule-line {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 0.75px solid rgba(229,229,229,0.5);
+}
+
+.rule-line:last-child {
+  border-bottom: none;
+}
+
+.rule-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--purple);
+  flex-shrink: 0;
+  min-width: 70px;
+}
+
+.rule-text {
+  font-size: 13px;
+  color: var(--copy);
+  line-height: 1.5;
+}
+
+.code-card {
+  background: var(--dark);
+  border: 0.75px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  color: var(--white);
+}
+
+.code-card-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-block {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(255,255,255,0.7);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.code-block .hl-prop { color: #cc8de6; }
+.code-block .hl-val { color: #ffab6f; }
+.code-block .hl-sel { color: #ff667e; }
+.code-block .hl-cmt { color: rgba(255,255,255,0.3); }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 1120px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .gradient-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .slides-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rules-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .principles-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .container {
+    padding: 0 20px;
+  }
+
+  .principles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .palette-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .components-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deck-stage {
+    min-height: 300px;
+    aspect-ratio: auto;
+  }
+
+  .section {
+    padding: 48px 0;
+  }
+
+  .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .poster-float {
+    display: none;
+  }
+
+  .poster-dark {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .palette-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deck-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     1. STICKY NAV
+     ════════════════════════════════════════════════════════════ -->
+<nav class="nav">
+  <div class="container">
+    <a class="nav-brand" href="#">
+      <div class="nav-brand-mark"></div>
+      Playbook System
+    </a>
+    <div class="nav-links">
+      <a class="nav-link is-active" href="#essencia">Essencia</a>
+      <a class="nav-link" href="#cores">Cores</a>
+      <a class="nav-link" href="#gradientes">Gradientes</a>
+      <a class="nav-link" href="#componentes">Componentes</a>
+      <a class="nav-link" href="#slides">Slides</a>
+      <a class="nav-link" href="#regras">Regras</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════
+     2. HERO
+     ════════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-content" data-reveal>
+        <div class="eyebrow hero-eyebrow">
+          <span class="gradient-text">Design System Reference</span>
+        </div>
+        <h1 class="hero-headline">
+          Um sistema visual<br><span class="gradient-text">unificado.</span>
+        </h1>
+        <p class="hero-lede">
+          Cores, gradientes, tipografia, componentes e um sistema completo de slides &mdash; tudo extraido do DNA visual de playbook.com.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="#slides">Ver slides</a>
+          <a class="btn btn--ghost" href="#componentes">Componentes</a>
+        </div>
+        <div class="hero-pills">
+          <span class="pill pill--purple">Workflow</span>
+          <span class="pill pill--gold">Integrations</span>
+          <span class="pill pill--blue">Presentation</span>
+          <span class="pill pill--teal">Feature</span>
+          <span class="pill pill--pink">Accent</span>
+        </div>
+      </div>
+
+      <div class="hero-poster" data-reveal>
+        <div class="poster-main">
+          <div class="poster-topbar">
+            <span class="poster-dot poster-dot--r"></span>
+            <span class="poster-dot poster-dot--y"></span>
+            <span class="poster-dot poster-dot--g"></span>
+            <span class="poster-topbar-title">playbook.com</span>
+          </div>
+          <div class="poster-stage">
+            <div class="poster-cell poster-cell--grad" style="border-radius: var(--radius-sm); grid-column: span 2;"></div>
+            <div class="poster-cell poster-cell--light" style="border-radius: var(--radius-sm);"></div>
+            <div class="poster-cell poster-cell--dark" style="border-radius: var(--radius-sm);"></div>
+            <div class="poster-cell poster-cell--spec" style="border-radius: var(--radius-sm);"></div>
+            <div class="poster-cell poster-cell--light" style="border-radius: var(--radius-sm);"></div>
+          </div>
+        </div>
+        <div class="poster-dark">
+          <div class="poster-dark-stat">72%</div>
+          <div class="poster-dark-label">engagement rate</div>
+          <div class="poster-dark-bar">
+            <div class="poster-dark-bar-fill"></div>
+          </div>
+        </div>
+        <span class="poster-float poster-float--1">Workflow</span>
+        <span class="poster-float poster-float--2">Design</span>
+        <span class="poster-float poster-float--3">Ship it</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     3. ESSENCIA
+     ════════════════════════════════════════════════════════════ -->
+<section class="section" id="essencia">
+  <div class="container">
+    <div class="section-header" data-reveal>
+      <div class="eyebrow"><span class="gradient-text">Principios</span></div>
+      <h2 class="section-title">Essencia do sistema</h2>
+      <p class="section-subtitle">Quatro pilares que definem a linguagem visual. Cada decisao de design segue essas regras.</p>
+    </div>
+    <div class="principles-grid">
+      <div class="principle-card" data-reveal>
+        <div class="principle-index">1</div>
+        <div class="principle-title">Fundos leves</div>
+        <div class="principle-desc">Superficies brancas e off-white criam espaco para o conteudo respirar. Fundos nunca competem com a informacao.</div>
+      </div>
+      <div class="principle-card" data-reveal>
+        <div class="principle-index">2</div>
+        <div class="principle-title">Degrade como sinal</div>
+        <div class="principle-desc">Gradientes sao reservados para destaques, CTAs e momentos de celebracao. Nunca decorativos, sempre intencionais.</div>
+      </div>
+      <div class="principle-card" data-reveal>
+        <div class="principle-index">3</div>
+        <div class="principle-title">Caixas suaves</div>
+        <div class="principle-desc">Cards com bordas finas, sombras sutis, padding generoso e cantos arredondados. A assinatura visual do sistema.</div>
+      </div>
+      <div class="principle-card" data-reveal>
+        <div class="principle-index">4</div>
+        <div class="principle-title">Escuro pontual</div>
+        <div class="principle-desc">Blocos dark sao usados para contraste e hierarquia. Sempre com radiais coloridos para dar profundidade.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     4. CORES
+     ════════════════════════════════════════════════════════════ -->
+<section class="section" id="cores">
+  <div class="container">
+    <div class="section-header" data-reveal>
+      <div class="eyebrow"><span class="gradient-text">Paleta</span></div>
+      <h2 class="section-title">Cores</h2>
+      <p class="section-subtitle">Dez tokens de cor que cobrem texto, superficies, modo escuro e categorias de produto.</p>
+    </div>
+    <div class="palette-grid" data-reveal>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #262626;"></div>
+        <div class="token-info">
+          <div class="token-name">Ink</div>
+          <div class="token-hex">#262626</div>
+          <div class="token-usage">Texto principal, headings</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #434140;"></div>
+        <div class="token-info">
+          <div class="token-name">Copy</div>
+          <div class="token-hex">#434140</div>
+          <div class="token-usage">Texto secundario, labels</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #fafafa;"></div>
+        <div class="token-info">
+          <div class="token-name">Surface</div>
+          <div class="token-hex">#fafafa</div>
+          <div class="token-usage">Fundo principal, cards</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #18191b;"></div>
+        <div class="token-info">
+          <div class="token-name">Dark Canvas</div>
+          <div class="token-hex">#18191b</div>
+          <div class="token-usage">Fundo escuro, secoes dark</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #23242a;"></div>
+        <div class="token-info">
+          <div class="token-name">Dark Surface</div>
+          <div class="token-hex">#23242a</div>
+          <div class="token-usage">Cards em modo dark</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #cc8de6;"></div>
+        <div class="token-info">
+          <div class="token-name">Workflow</div>
+          <div class="token-hex">#cc8de6</div>
+          <div class="token-usage">Lilac, categoria workflow</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #c19443;"></div>
+        <div class="token-info">
+          <div class="token-name">Integrations</div>
+          <div class="token-hex">#c19443</div>
+          <div class="token-usage">Gold, integracao</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #1d44df;"></div>
+        <div class="token-info">
+          <div class="token-name">Presentation</div>
+          <div class="token-hex">#1d44df</div>
+          <div class="token-usage">Blue, apresentacao</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #6ab45d;"></div>
+        <div class="token-info">
+          <div class="token-name">Enterprise</div>
+          <div class="token-hex">#6ab45d</div>
+          <div class="token-usage">Green, plano enterprise</div>
+        </div>
+      </div>
+      <div class="token-card">
+        <div class="token-swatch" style="background: #3ec3cc;"></div>
+        <div class="token-info">
+          <div class="token-name">Feature Tag</div>
+          <div class="token-hex">#3ec3cc</div>
+          <div class="token-usage">Teal, feature highlights</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     5. GRADIENTES
+     ════════════════════════════════════════════════════════════ -->
+<section class="section" id="gradientes">
+  <div class="container">
+    <div class="section-header" data-reveal>
+      <div class="eyebrow"><span class="gradient-text">Gradientes</span></div>
+      <h2 class="section-title">Degrade como sinal</h2>
+      <p class="section-subtitle">Dois gradientes primarios definem a identidade. Usados em texto, banners, CTAs e overlays.</p>
+    </div>
+    <div class="gradient-grid" data-reveal>
+      <div class="gradient-left">
+        <div class="gradient-text-demo">
+          <span class="gradient-text">Texto com degrade</span>
+        </div>
+        <div class="gradient-strip"></div>
+        <div class="gradient-surfaces">
+          <div class="gradient-surface-box gradient-surface-box--light">Caixa suave &mdash; light box</div>
+          <div class="gradient-surface-box gradient-surface-box--blur">Header blur &mdash; glassmorphism</div>
+          <div class="gradient-surface-box gradient-surface-box--dark">Dark block &mdash; contraste</div>
+        </div>
+      </div>
+      <div class="gradient-right">
+        <div class="blob-demo">
+          <div class="blob blob--purple"></div>
+          <div class="blob blob--pink"></div>
+          <div class="blob blob--peach"></div>
+          <div class="blob-glass">
+            <div class="blob-glass-title">Glassmorphism</div>
+            <div class="blob-glass-sub">backdrop-filter: blur(20px)</div>
+          </div>
+        </div>
+        <div class="spectrum-banner">
+          <div class="spectrum-banner-title">Spectrum Banner</div>
+          <div class="spectrum-banner-sub">gradient-spectrum para closings e CTAs especiais</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     6. COMPONENTES
+     ════════════════════════════════════════════════════════════ -->
+<section class="section" id="componentes">
+  <div class="container">
+    <div class="section-header" data-reveal>
+      <div class="eyebrow"><span class="gradient-text">UI Kit</span></div>
+      <h2 class="section-title">Componentes</h2>
+      <p class="section-subtitle">Blocos reutilizaveis que seguem os tokens do sistema. Cada um reflete os principios de caixas suaves.</p>
+    </div>
+    <div class="components-grid" data-reveal>
+
+      <!-- a) Botoes -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Botoes</div>
+          <div class="comp-chip">buttons</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-buttons">
+            <div class="comp-btn-row">
+              <button class="btn btn--primary" style="padding: 8px 20px; font-size: 13px;">Primary</button>
+              <button class="btn btn--ghost" style="padding: 8px 20px; font-size: 13px;">Ghost</button>
+            </div>
+            <div class="comp-btn-row">
+              <button class="btn btn--primary" style="padding: 8px 20px; font-size: 13px; background: var(--dark);">Dark</button>
+              <button class="btn" style="padding: 8px 20px; font-size: 13px; background: var(--gradient-main); color: white; border: none;">Gradient</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- b) Tabs -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Tabs</div>
+          <div class="comp-chip">navigation</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-tabs">
+            <button class="comp-tab is-active">Todos</button>
+            <button class="comp-tab">Imagens</button>
+            <button class="comp-tab">Videos</button>
+            <button class="comp-tab">Docs</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- c) Template cards -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Templates</div>
+          <div class="comp-chip">cards</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-templates">
+            <div class="comp-template">
+              <div class="comp-template-thumb" style="background: var(--gradient-main);"></div>
+              <div class="comp-template-label">Brand Kit</div>
+            </div>
+            <div class="comp-template">
+              <div class="comp-template-thumb" style="background: var(--gradient-spectrum);"></div>
+              <div class="comp-template-label">Portfolio</div>
+            </div>
+            <div class="comp-template">
+              <div class="comp-template-thumb" style="background: linear-gradient(135deg, var(--teal) 0%, var(--blue) 100%);"></div>
+              <div class="comp-template-label">Pitch Deck</div>
+            </div>
+            <div class="comp-template">
+              <div class="comp-template-thumb" style="background: linear-gradient(135deg, var(--peach) 0%, var(--pink) 100%);"></div>
+              <div class="comp-template-label">Moodboard</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- d) Preview card -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Preview</div>
+          <div class="comp-chip">media</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-preview" style="margin-bottom: 12px;">
+            <div class="comp-preview-thumb" style="background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);"></div>
+            <div>
+              <div class="comp-preview-title">Campaign Assets</div>
+              <div class="comp-preview-desc">24 files, last edited 2h ago</div>
+            </div>
+          </div>
+          <div class="comp-preview">
+            <div class="comp-preview-thumb" style="background: linear-gradient(135deg, var(--gold) 0%, var(--peach) 100%);"></div>
+            <div>
+              <div class="comp-preview-title">Q4 Deliverables</div>
+              <div class="comp-preview-desc">12 files, shared with 3 people</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- e) Bento demo -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Bento</div>
+          <div class="comp-chip">layout</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-bento">
+            <div class="comp-bento-card comp-bento-card--light">
+              <div class="comp-bento-label">Uploads</div>
+              <div class="comp-metric-chip comp-metric-chip--light">1,247 this week</div>
+            </div>
+            <div class="comp-bento-card comp-bento-card--dark">
+              <div class="comp-bento-label" style="color: rgba(255,255,255,0.6);">Storage</div>
+              <div class="comp-metric-chip comp-metric-chip--dark">82% used</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- f) Nav mock -->
+      <div class="comp-card">
+        <div class="comp-card-header">
+          <div class="comp-card-title">Navegacao</div>
+          <div class="comp-chip">topbar</div>
+        </div>
+        <div class="comp-body">
+          <div class="comp-nav-mock">
+            <div class="comp-nav-dots">
+              <div class="comp-nav-dot" style="background: var(--gradient-main);"></div>
+            </div>
+            <div class="comp-nav-links">
+              <span class="comp-nav-link is-active">Home</span>
+              <span class="comp-nav-link">Library</span>
+              <span class="comp-nav-link">Teams</span>
+            </div>
+            <div class="comp-nav-cta">Start free</div>
+          </div>
+          <div class="comp-nav-mock" style="margin-top: 10px; background: var(--dark); border: 0.75px solid rgba(255,255,255,0.06);">
+            <div class="comp-nav-dots">
+              <div class="comp-nav-dot" style="background: var(--purple);"></div>
+            </div>
+            <div class="comp-nav-links">
+              <span class="comp-nav-link" style="color: rgba(255,255,255,0.4);">Home</span>
+              <span class="comp-nav-link" style="color: rgba(255,255,255,0.8);">Library</span>
+              <span class="comp-nav-link" style="color: rgba(255,255,255,0.4);">Teams</span>
+            </div>
+            <div class="comp-nav-cta" style="background: var(--purple);">Upgrade</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     7. SISTEMA DE SLIDES (DARK)
+     ════════════════════════════════════════════════════════════ -->
+<section class="section section--dark" id="slides">
+  <div class="container">
+    <div class="section-header" data-reveal style="color: var(--white);">
+      <div class="eyebrow"><span class="gradient-text">Apresentacoes</span></div>
+      <h2 class="section-title" style="color: var(--white);">Sistema de Slides</h2>
+      <p class="section-subtitle" style="color: rgba(255,255,255,0.5);">8 layouts de slide com transicoes, temas light/dark e navegacao por teclado, touch e thumbnails.</p>
+    </div>
+
+    <div class="slides-grid" data-reveal>
+      <!-- Left: notes -->
+      <div class="slides-notes">
+        <div class="slide-note-card">
+          <div class="slide-note-index">1</div>
+          <div class="slide-note-title">Shell variants</div>
+          <div class="slide-note-desc">Quatro variantes de fundo: light (branco com radiais), soft (cinza com lilac), dark (escuro com purple/pink) e closing (spectrum).</div>
+        </div>
+        <div class="slide-note-card">
+          <div class="slide-note-index">2</div>
+          <div class="slide-note-title">Container queries</div>
+          <div class="slide-note-desc">Tipografia e spacing usam cqw/cqh para escalar proporcionalmente ao stage, de thumbnail a fullscreen.</div>
+        </div>
+        <div class="slide-note-card">
+          <div class="slide-note-index">3</div>
+          <div class="slide-note-title">Transicoes</div>
+          <div class="slide-note-desc">Fade + translateX com timing slow (700ms cubic-bezier). Slides inativos ficam com opacity 0 e pointer-events none.</div>
+        </div>
+        <div class="slide-note-card">
+          <div class="slide-note-index">4</div>
+          <div class="slide-note-title">Interacao</div>
+          <div class="slide-note-desc">Setas do teclado, botoes prev/next, clique nos thumbs, F para fullscreen, e swipe touch em mobile.</div>
+        </div>
+      </div>
+
+      <!-- Right: deck -->
+      <div class="deck-panel">
+        <div class="deck-header">
+          <div class="eyebrow" style="color: rgba(255,255,255,0.4);"><span class="gradient-text">Deck Preview</span></div>
+          <div class="deck-title">8 layouts prontos</div>
+          <div class="deck-toolbar">
+            <button class="deck-btn" id="deck-prev" aria-label="Previous slide">&#8249;</button>
+            <span class="deck-counter" id="deck-counter">1 / 8</span>
+            <button class="deck-btn" id="deck-next" aria-label="Next slide">&#8250;</button>
+            <button class="deck-btn" id="deck-fs" aria-label="Fullscreen" style="margin-left: auto;" title="F = fullscreen">&#9974;</button>
+          </div>
+        </div>
+
+        <div class="deck-stage" id="deck-stage">
+
+          <!-- SLIDE 1: Cover -->
+          <div class="deck-slide is-active" data-note="Cover: 2 colunas, kicker + titulo + copy + tags a esquerda, boxes a direita.">
+            <div class="slide-shell slide-shell--light">
+              <div class="slide-grid--cover">
+                <div class="slide-cover-left">
+                  <div class="slide-kicker"><span class="gradient-text">Playbook Design System</span></div>
+                  <h2 class="slide-h1">All-in-one media<br><span class="gradient-text">platform.</span></h2>
+                  <p class="slide-copy">Cores, gradientes, tipografia e componentes extraidos do DNA visual de playbook.com.</p>
+                  <div class="slide-tags">
+                    <span class="slide-tag slide-tag--purple">Workflow</span>
+                    <span class="slide-tag slide-tag--pink">Design</span>
+                    <span class="slide-tag slide-tag--teal">Ship</span>
+                  </div>
+                </div>
+                <div class="slide-cover-right">
+                  <div class="slide-box slide-box--gradient"></div>
+                  <div class="slide-box slide-box--thumbgrid">
+                    <div class="slide-mini-thumb" style="background: var(--purple); opacity: 0.3;"></div>
+                    <div class="slide-mini-thumb" style="background: var(--pink); opacity: 0.3;"></div>
+                    <div class="slide-mini-thumb" style="background: var(--teal); opacity: 0.3;"></div>
+                    <div class="slide-mini-thumb" style="background: var(--gold); opacity: 0.3;"></div>
+                    <div class="slide-mini-thumb" style="background: var(--blue); opacity: 0.3;"></div>
+                    <div class="slide-mini-thumb" style="background: var(--green); opacity: 0.3;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 2: Split/Content -->
+          <div class="deck-slide" data-note="Split: texto com boxes a esquerda, browser frame mock a direita.">
+            <div class="slide-shell slide-shell--light">
+              <div class="slide-grid--split">
+                <div class="slide-split-left">
+                  <div class="slide-kicker"><span class="gradient-text">Organizacao</span></div>
+                  <h2 class="slide-h2">Workspace<br>visual</h2>
+                  <p class="slide-copy">Preview e organize imagens, videos, PDFs e mais em um so lugar.</p>
+                  <div class="slide-stacked-boxes">
+                    <div class="slide-small-box slide-small-box--light">Smart folders + auto-tagging</div>
+                    <div class="slide-small-box slide-small-box--accent">AI-powered search</div>
+                  </div>
+                </div>
+                <div class="slide-split-right">
+                  <div class="slide-browser">
+                    <div class="slide-browser-bar">
+                      <span class="slide-browser-dot slide-browser-dot--r"></span>
+                      <span class="slide-browser-dot slide-browser-dot--y"></span>
+                      <span class="slide-browser-dot slide-browser-dot--g"></span>
+                      <div class="slide-browser-url"></div>
+                    </div>
+                    <div class="slide-browser-body">
+                      <div class="slide-browser-sidebar">
+                        <div class="slide-browser-sidebar-line" style="width: 70%;"></div>
+                        <div class="slide-browser-sidebar-line" style="width: 50%;"></div>
+                        <div class="slide-browser-sidebar-line" style="width: 85%;"></div>
+                        <div class="slide-browser-sidebar-line" style="width: 40%;"></div>
+                        <div class="slide-browser-sidebar-line" style="width: 65%;"></div>
+                      </div>
+                      <div class="slide-browser-board">
+                        <div class="slide-browser-hero"></div>
+                        <div class="slide-browser-cells">
+                          <div class="slide-browser-cell"></div>
+                          <div class="slide-browser-cell"></div>
+                          <div class="slide-browser-cell"></div>
+                          <div class="slide-browser-cell"></div>
+                          <div class="slide-browser-cell"></div>
+                          <div class="slide-browser-cell"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 3: Diagram -->
+          <div class="deck-slide" data-note="Diagram: 3 nodes conectados por linha tracejada, bordas purple.">
+            <div class="slide-shell slide-shell--soft">
+              <div class="slide-grid--diagram">
+                <div class="slide-diagram-title">Hierarquia de componentes</div>
+                <div class="slide-diagram-nodes">
+                  <div class="slide-diagram-node">
+                    <div class="slide-diagram-icon">1</div>
+                    <div class="slide-diagram-node-title">Tokens</div>
+                    <div class="slide-diagram-node-desc">Cores, fontes, espacamento e sombras</div>
+                  </div>
+                  <div class="slide-diagram-line"></div>
+                  <div class="slide-diagram-node">
+                    <div class="slide-diagram-icon">2</div>
+                    <div class="slide-diagram-node-title">Componentes</div>
+                    <div class="slide-diagram-node-desc">Botoes, cards, badges, tabs</div>
+                  </div>
+                  <div class="slide-diagram-line"></div>
+                  <div class="slide-diagram-node">
+                    <div class="slide-diagram-icon">3</div>
+                    <div class="slide-diagram-node-title">Layouts</div>
+                    <div class="slide-diagram-node-desc">Bento, split, gallery, slides</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 4: Gallery -->
+          <div class="deck-slide" data-note="Gallery: head + 4 cards com thumbs coloridos + footer.">
+            <div class="slide-shell slide-shell--light">
+              <div class="slide-grid--gallery">
+                <div class="slide-gallery-head">
+                  <div class="slide-gallery-title">Template Gallery</div>
+                  <div class="slide-gallery-filter">
+                    <span class="slide-gallery-filter-pill is-active">All</span>
+                    <span class="slide-gallery-filter-pill">Design</span>
+                    <span class="slide-gallery-filter-pill">Marketing</span>
+                    <span class="slide-gallery-filter-pill">Brand</span>
+                  </div>
+                </div>
+                <div class="slide-gallery-cards">
+                  <div class="slide-gallery-card">
+                    <div class="slide-gallery-card-thumb" style="background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);"></div>
+                    <div class="slide-gallery-card-info">
+                      <div class="slide-gallery-card-name">Brand Guidelines</div>
+                      <div class="slide-gallery-card-meta">30+ templates</div>
+                    </div>
+                  </div>
+                  <div class="slide-gallery-card">
+                    <div class="slide-gallery-card-thumb" style="background: linear-gradient(135deg, var(--peach) 0%, var(--pink) 100%);"></div>
+                    <div class="slide-gallery-card-info">
+                      <div class="slide-gallery-card-name">Product Launch</div>
+                      <div class="slide-gallery-card-meta">12 templates</div>
+                    </div>
+                  </div>
+                  <div class="slide-gallery-card">
+                    <div class="slide-gallery-card-thumb" style="background: linear-gradient(135deg, var(--teal) 0%, var(--blue) 100%);"></div>
+                    <div class="slide-gallery-card-info">
+                      <div class="slide-gallery-card-name">Pitch Deck</div>
+                      <div class="slide-gallery-card-meta">8 templates</div>
+                    </div>
+                  </div>
+                  <div class="slide-gallery-card">
+                    <div class="slide-gallery-card-thumb" style="background: linear-gradient(135deg, var(--gold) 0%, var(--peach) 100%);"></div>
+                    <div class="slide-gallery-card-info">
+                      <div class="slide-gallery-card-name">Client Gallery</div>
+                      <div class="slide-gallery-card-meta">15 templates</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="slide-gallery-footer">
+                  <div class="slide-gallery-footer-text">Showing 4 of 65 templates</div>
+                  <div class="slide-gallery-footer-dots">
+                    <span class="slide-gallery-footer-dot is-active"></span>
+                    <span class="slide-gallery-footer-dot"></span>
+                    <span class="slide-gallery-footer-dot"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 5: Quote -->
+          <div class="deck-slide" data-note="Quote: citacao grande centralizada com avatar e glow de fundo.">
+            <div class="slide-shell slide-shell--light">
+              <div class="slide-quote-glow"></div>
+              <div class="slide-grid--quote">
+                <div class="slide-quote-mark">&ldquo;</div>
+                <div class="slide-quote-text">Playbook has revolutionized the way we manage and maximize our digital assets across every team.</div>
+                <div class="slide-quote-author">
+                  <div class="slide-quote-avatar"></div>
+                  <div class="slide-quote-info">
+                    <div class="slide-quote-name">Ryan Pamplin</div>
+                    <div class="slide-quote-role">Co-founder &amp; CEO, BlendJet</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 6: Metrics (dark) -->
+          <div class="deck-slide" data-note="Metrics: layout dark com kicker+titulo a esquerda, KPIs 2x2 + chart mock a direita.">
+            <div class="slide-shell slide-shell--dark">
+              <div class="slide-grid--metrics">
+                <div class="slide-metrics-left">
+                  <div class="slide-kicker" style="color: rgba(255,255,255,0.4);"><span class="gradient-text">Resultados</span></div>
+                  <h2 class="slide-h2" style="color: var(--white);">Numeros que<br><span class="gradient-text">importam.</span></h2>
+                  <p class="slide-copy">Metricas reais de times que adotaram o Playbook como hub central de assets.</p>
+                  <div class="slide-tags" style="margin-top: 1.5cqh;">
+                    <span class="slide-tag" style="background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.1);">Analytics</span>
+                    <span class="slide-tag" style="background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.1);">Growth</span>
+                  </div>
+                </div>
+                <div class="slide-metrics-right">
+                  <div class="slide-kpi-grid">
+                    <div class="slide-kpi">
+                      <div class="slide-kpi-value">2M+</div>
+                      <div class="slide-kpi-label">Criadores</div>
+                    </div>
+                    <div class="slide-kpi">
+                      <div class="slide-kpi-value">10x</div>
+                      <div class="slide-kpi-label">Mais rapido</div>
+                    </div>
+                    <div class="slide-kpi">
+                      <div class="slide-kpi-value">98%</div>
+                      <div class="slide-kpi-label">Satisfacao</div>
+                    </div>
+                    <div class="slide-kpi">
+                      <div class="slide-kpi-value">30+</div>
+                      <div class="slide-kpi-label">Templates</div>
+                    </div>
+                  </div>
+                  <div class="slide-chart-mock">
+                    <div class="slide-chart-line"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 7: Timeline -->
+          <div class="deck-slide" data-note="Timeline: 4 itens horizontais conectados por linha, dots + ano + descricao.">
+            <div class="slide-shell slide-shell--light">
+              <div class="slide-grid--timeline">
+                <div class="slide-timeline-title">Roadmap de implementacao</div>
+                <div class="slide-timeline">
+                  <div class="slide-timeline-item">
+                    <div class="slide-timeline-dot"></div>
+                    <div class="slide-timeline-year">Q1 2025</div>
+                    <div class="slide-timeline-text">Definicao de tokens e variaveis CSS</div>
+                  </div>
+                  <div class="slide-timeline-item">
+                    <div class="slide-timeline-dot"></div>
+                    <div class="slide-timeline-year">Q2 2025</div>
+                    <div class="slide-timeline-text">Componentes base: botoes, cards, badges</div>
+                  </div>
+                  <div class="slide-timeline-item">
+                    <div class="slide-timeline-dot"></div>
+                    <div class="slide-timeline-year">Q3 2025</div>
+                    <div class="slide-timeline-text">Layouts compostos: bento, gallery, slides</div>
+                  </div>
+                  <div class="slide-timeline-item">
+                    <div class="slide-timeline-dot"></div>
+                    <div class="slide-timeline-year">Q4 2025</div>
+                    <div class="slide-timeline-text">Dark mode, responsividade e documentacao final</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 8: Closing -->
+          <div class="deck-slide" data-note="Closing: spectrum gradient com titulo grande, CTAs e card com backdrop blur.">
+            <div class="slide-shell slide-shell--closing">
+              <div class="slide-grid--closing">
+                <div class="slide-closing-title">Obrigado.</div>
+                <div class="slide-closing-subtitle">Playbook Design System &mdash; pronto para usar em seus projetos.</div>
+                <div class="slide-closing-pills">
+                  <button class="slide-closing-btn slide-closing-btn--primary">Comecar agora</button>
+                  <button class="slide-closing-btn slide-closing-btn--ghost">Ver documentacao</button>
+                </div>
+                <div class="slide-closing-card">playbook.com/design-system</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="deck-note" id="deck-note">Cover: 2 colunas, kicker + titulo + copy + tags a esquerda, boxes a direita.</div>
+
+        <div class="deck-thumbs" id="deck-thumbs">
+          <button class="deck-thumb is-active" data-slide="0">
+            <span class="deck-thumb-num">1</span>
+            <span class="deck-thumb-label">Cover</span>
+          </button>
+          <button class="deck-thumb" data-slide="1">
+            <span class="deck-thumb-num">2</span>
+            <span class="deck-thumb-label">Split</span>
+          </button>
+          <button class="deck-thumb" data-slide="2">
+            <span class="deck-thumb-num">3</span>
+            <span class="deck-thumb-label">Diagram</span>
+          </button>
+          <button class="deck-thumb" data-slide="3">
+            <span class="deck-thumb-num">4</span>
+            <span class="deck-thumb-label">Gallery</span>
+          </button>
+          <button class="deck-thumb" data-slide="4">
+            <span class="deck-thumb-num">5</span>
+            <span class="deck-thumb-label">Quote</span>
+          </button>
+          <button class="deck-thumb" data-slide="5">
+            <span class="deck-thumb-num">6</span>
+            <span class="deck-thumb-label">Metrics</span>
+          </button>
+          <button class="deck-thumb" data-slide="6">
+            <span class="deck-thumb-num">7</span>
+            <span class="deck-thumb-label">Timeline</span>
+          </button>
+          <button class="deck-thumb" data-slide="7">
+            <span class="deck-thumb-num">8</span>
+            <span class="deck-thumb-label">Closing</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     8. REGRAS PRATICAS
+     ════════════════════════════════════════════════════════════ -->
+<section class="section" id="regras">
+  <div class="container">
+    <div class="section-header" data-reveal>
+      <div class="eyebrow"><span class="gradient-text">Guia</span></div>
+      <h2 class="section-title">Regras praticas</h2>
+      <p class="section-subtitle">O que seguir ao usar este sistema. Do lado esquerdo, as regras. Do direito, os tokens CSS para comecar.</p>
+    </div>
+    <div class="rules-grid" data-reveal>
+      <div class="rules-card">
+        <div class="rules-card-title">
+          <span class="rules-card-title-badge rules-card-title-badge--do">Do</span>
+          Regras de uso
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Fundos</span>
+          <span class="rule-text">Sempre light. Use #fafafa como base, #fff para cards, radiais sutis para profundidade.</span>
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Gradientes</span>
+          <span class="rule-text">Reserve para CTAs, headlines hero e momentos de destaque. Nunca use como fundo de secao inteira (exceto closing slides).</span>
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Cards</span>
+          <span class="rule-text">Border 0.75px, radius 28px, shadow-card, padding generoso (24-32px). A assinatura "caixas suaves".</span>
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Tipografia</span>
+          <span class="rule-text">Space Grotesk para headings e labels. Manrope para body text. Nunca misture com outras fontes.</span>
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Dark</span>
+          <span class="rule-text">Blocos escuros sempre com radial-gradient colorido para profundidade. Nunca flat #000.</span>
+        </div>
+        <div class="rule-line">
+          <span class="rule-label">Slides</span>
+          <span class="rule-text">Use container queries (cqw/cqh) para que slides escalem de thumbnail a fullscreen sem media queries.</span>
+        </div>
+      </div>
+
+      <div class="code-card">
+        <div class="code-card-title">
+          <span class="rules-card-title-badge rules-card-title-badge--code">CSS</span>
+          Starter tokens
+        </div>
+        <div class="code-block"><span class="hl-cmt">/* Fonts */</span>
+<span class="hl-sel">@import</span> url(<span class="hl-val">'fonts.googleapis.com/css2?
+  family=Manrope:wght@400..800&
+  family=Space+Grotesk:wght@400..800'</span>);
+
+<span class="hl-sel">:root</span> {
+  <span class="hl-cmt">/* Typography */</span>
+  <span class="hl-prop">--font-body</span>: <span class="hl-val">'Manrope', sans-serif</span>;
+  <span class="hl-prop">--font-display</span>: <span class="hl-val">'Space Grotesk'</span>;
+
+  <span class="hl-cmt">/* Colors */</span>
+  <span class="hl-prop">--ink</span>: <span class="hl-val">#262626</span>;
+  <span class="hl-prop">--surface</span>: <span class="hl-val">#fafafa</span>;
+  <span class="hl-prop">--purple</span>: <span class="hl-val">#7b54f2</span>;
+
+  <span class="hl-cmt">/* Gradient */</span>
+  <span class="hl-prop">--gradient</span>: <span class="hl-val">linear-gradient(
+    89deg, #7b54f2, #ff667e, #ffab6f
+  )</span>;
+
+  <span class="hl-cmt">/* Radius & Shadow */</span>
+  <span class="hl-prop">--radius-xl</span>: <span class="hl-val">28px</span>;
+  <span class="hl-prop">--shadow-soft</span>: <span class="hl-val">0 10px 24px
+    rgba(60,60,60,0.08)</span>;
+
+  <span class="hl-cmt">/* Border */</span>
+  <span class="hl-prop">--border</span>: <span class="hl-val">0.75px solid
+    rgba(229,229,229,0.9)</span>;
+}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ════════════════════════════════════════════════════════════ -->
+<script>
+(function() {
+  /* ── 1. Scroll Reveal ────────────────────────────────── */
+  var revealEls = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window) {
+    var revealObs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(function(el) { revealObs.observe(el); });
+  } else {
+    revealEls.forEach(function(el) { el.classList.add('is-visible'); });
+  }
+
+  /* ── 2. Deck Navigation ─────────────────────────────── */
+  var current = 0;
+  var slides = document.querySelectorAll('#deck-stage .deck-slide');
+  var total = slides.length;
+  var counter = document.getElementById('deck-counter');
+  var noteEl = document.getElementById('deck-note');
+  var thumbs = document.querySelectorAll('#deck-thumbs .deck-thumb');
+  var stage = document.getElementById('deck-stage');
+
+  function showSlide(idx) {
+    if (idx < 0) idx = total - 1;
+    if (idx >= total) idx = 0;
+    slides.forEach(function(s, i) {
+      s.classList.toggle('is-active', i === idx);
+    });
+    thumbs.forEach(function(t, i) {
+      t.classList.toggle('is-active', i === idx);
+    });
+    counter.textContent = (idx + 1) + ' / ' + total;
+    var note = slides[idx].getAttribute('data-note');
+    noteEl.textContent = note || '';
+    current = idx;
+  }
+
+  document.getElementById('deck-prev').addEventListener('click', function() {
+    showSlide(current - 1);
+  });
+
+  document.getElementById('deck-next').addEventListener('click', function() {
+    showSlide(current + 1);
+  });
+
+  thumbs.forEach(function(thumb) {
+    thumb.addEventListener('click', function() {
+      var idx = parseInt(this.getAttribute('data-slide'), 10);
+      showSlide(idx);
+    });
+  });
+
+  /* ── 3. Keyboard ─────────────────────────────────────── */
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      showSlide(current - 1);
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      toggleFullscreen();
+    }
+    if (e.key === 'Escape') {
+      exitFullscreen();
+    }
+  });
+
+  /* ── 4. Fullscreen ───────────────────────────────────── */
+  function toggleFullscreen() {
+    if (stage.classList.contains('is-fullscreen')) {
+      exitFullscreen();
+    } else {
+      stage.classList.add('is-fullscreen');
+      if (stage.requestFullscreen) stage.requestFullscreen();
+      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    }
+  }
+
+  function exitFullscreen() {
+    stage.classList.remove('is-fullscreen');
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (document.webkitFullscreenElement) {
+      document.webkitExitFullscreen();
+    }
+  }
+
+  document.getElementById('deck-fs').addEventListener('click', toggleFullscreen);
+
+  document.addEventListener('fullscreenchange', function() {
+    if (!document.fullscreenElement) {
+      stage.classList.remove('is-fullscreen');
+    }
+  });
+
+  document.addEventListener('webkitfullscreenchange', function() {
+    if (!document.webkitFullscreenElement) {
+      stage.classList.remove('is-fullscreen');
+    }
+  });
+
+  /* ── 5. Touch Swipe ──────────────────────────────────── */
+  var startX = 0;
+  stage.addEventListener('touchstart', function(e) {
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+
+  stage.addEventListener('touchend', function(e) {
+    var diff = e.changedTouches[0].clientX - startX;
+    if (Math.abs(diff) > 50) {
+      showSlide(diff < 0 ? current + 1 : current - 1);
+    }
+  }, { passive: true });
+
+  /* ── 6. Nav active state ─────────────────────────────── */
+  var navLinks = document.querySelectorAll('.nav-link');
+  var sections = [];
+  navLinks.forEach(function(link) {
+    var href = link.getAttribute('href');
+    if (href && href.startsWith('#')) {
+      var section = document.querySelector(href);
+      if (section) sections.push({ el: section, link: link });
+    }
+  });
+
+  if (sections.length > 0 && 'IntersectionObserver' in window) {
+    var navObs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          navLinks.forEach(function(l) { l.classList.remove('is-active'); });
+          sections.forEach(function(s) {
+            if (s.el === entry.target) s.link.classList.add('is-active');
+          });
+        }
+      });
+    }, { threshold: 0.3 });
+    sections.forEach(function(s) { navObs.observe(s.el); });
+  }
+})();
+</script>
+
+</body>
+</html>

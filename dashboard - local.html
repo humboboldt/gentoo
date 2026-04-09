@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dashboard de desempenho — notas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
+    <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── PAGE-SPECIFIC: dashboard ───────────────────────── */
+        *,
+        body::before,
+        body::after {
+            text-transform: lowercase !important;
+        }
+
+        html,
+        body {
+            height: 100%;
+            line-height: 1.45;
+            font-size: 10px;
+        }
+
+        :root {
+            --header-h: 6.4rem;
+            --pad: 2rem;
+            --section-gap: 3.6rem;
+        }
+
+        /* ── GRAFO DE AULAS ─────────────────────────────────── */
+        #grafo-box {
+            width: 100%;
+            height: 100%;
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #grafo-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        #grafo-info-panel {
+            position: absolute;
+            background: var(--bg);
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 1.2rem;
+            width: 20rem;
+            display: none;
+            flex-direction: column;
+            gap: 0.8rem;
+            z-index: 1000;
+            pointer-events: auto;
+        }
+
+        #grafo-info-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-right: 1.5rem;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        #grafo-info-type {
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .grafo-info-close {
+            position: absolute;
+            top: 0.8rem;
+            right: 0.8rem;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .grafo-info-close:hover {
+            color: var(--text);
+        }
+
+        .grafo-report-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 0.7rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: opacity 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+        }
+
+        .grafo-report-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        #grafo-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            pointer-events: none;
+        }
+
+        #grafo-legend {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: color-mix(in srgb, var(--surface) 85%, transparent);
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            pointer-events: none;
+            max-width: calc(100% - 30px);
+            z-index: 5;
+        }
+
+        .grafo-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .grafo-legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 50rem) {
+            :root {
+                --header-h: 5.6rem;
+                --pad: 1.2rem;
+            }
+
+            /* ── HEADER MOBILE ── */
+            #header {
+                flex-wrap: wrap;
+                height: auto;
+                min-height: var(--header-h);
+                padding: 0.8rem var(--pad);
+                gap: 0.8rem;
+            }
+
+            #url-input {
+                width: 18rem;
+                max-width: 18rem;
+                font-size: 1.1rem;
+                padding: 0.6rem 1rem;
+            }
+
+            .hbtn {
+                padding: 0.6rem 1.2rem;
+                font-size: 1.1rem;
+            }
+
+            #header-filter-row {
+                flex-wrap: wrap;
+                gap: 0.6rem;
+                margin-left: 0 !important;
+            }
+
+            .header-fi select {
+                min-width: 8rem;
+                max-width: 10rem;
+                font-size: 1.1rem;
+                padding: 0.3rem 0.5rem;
+            }
+
+            .header-fi label {
+                font-size: 1rem;
+            }
+
+            /* ── MAIN MOBILE ── */
+            #main {
+                margin-top: 5% !important;
+                margin-left: 5% !important;
+                margin-right: 5% !important;
+                padding-bottom: 2.4rem;
+                min-height: auto;
+                width: 90% !important;
+                max-width: none !important;
+                min-width: 0 !important;
+            }
+
+            #left-column {
+                width: 100%;
+            }
+
+            /* ── STUDENT HEADER MOBILE ── */
+            #student-name {
+                font-size: clamp(1.2rem, 6vw, 2.8rem);
+            }
+
+            #student-meta {
+                font-size: 1.1rem;
+            }
+
+            /* ── NOTAS GRID MOBILE ── */
+            #notas-atividade-section {
+                display: none !important;
+            }
+
+            .nota-card {
+                height: 120px;
+                padding: 0.8rem 1.2rem;
+            }
+
+            .nota-card .nc-value {
+                font-size: 2.4rem;
+            }
+
+            .nota-card.final .nc-value {
+                font-size: 2.4rem;
+            }
+
+            .nota-card .nc-label {
+                font-size: 1rem;
+            }
+
+            .nota-card .nc-name {
+                font-size: 1rem;
+            }
+
+            /* ── MATH OP MOBILE ── */
+            .math-op {
+                height: 120px;
+                font-size: 2rem;
+                padding: 0 0.2rem;
+            }
+
+            /* ── EAC COMPARISON MOBILE ── */
+            #eac-comparison-wrapper {
+                display: none !important;
+            }
+
+            #eac-lines-svg {
+                display: none !important;
+            }
+
+            #eac-comparison-container {
+                display: none !important;
+            }
+
+            .comp-card {
+                width: 120px !important;
+                height: 120px;
+                padding: 0.8rem 1.2rem;
+            }
+
+            .comp-card .nc-value {
+                font-size: 2.4rem;
+            }
+
+            /* ── CHART MOBILE ── */
+            #chart-section {
+                margin-bottom: 0;
+            }
+
+            #chart-wrap {
+                height: 300rem;
+                padding: 1.4rem;
+                margin-bottom: 1.4rem;
+            }
+
+            .canvas-wrap {
+                height: 250px;
+            }
+
+            /* ── SECTION LABELS MOBILE ── */
+            .section-label {
+                font-size: 1rem;
+                margin-bottom: 1.2rem;
+            }
+
+            /* ── SUMMARY / OBJECTIVES / CALENDAR MOBILE ── */
+            #summary-box,
+            #objectives-box {
+                padding: 0.8rem 1.4rem;
+                margin-bottom: 0;
+            }
+
+            #calendar-box {
+                margin-bottom: 0;
+                padding: 0.8rem 1.2rem;
+            }
+
+            .calendar-grid {
+                gap: 0.4rem;
+            }
+
+            .calendar-day {
+                min-height: 44px;
+                padding: 0.2rem;
+            }
+
+            .calendar-day-number,
+            .calendar-day-content {
+                font-size: 1rem;
+            }
+
+            .calendar-day-header {
+                font-size: 1rem;
+                padding: 0.2rem 0;
+            }
+
+            .calendar-nav button {
+                padding: 0.2rem 0.6rem;
+                font-size: 1rem;
+            }
+
+            .calendar-title {
+                font-size: 1rem;
+            }
+
+            /* ── OBS MOBILE ── */
+            #obs-section {
+                padding: 1.4rem;
+                margin-bottom: 2.4rem;
+                font-size: 1rem;
+            }
+        }
+
+        /* ── HEADER ──────────────────────────── */
+        #header {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 var(--pad);
+            z-index: 1100;
+            background: var(--surface);
+            border-bottom: none;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            --header-collapsed: 1;
+        }
+
+        body.header-collapsed #header {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #menu-toggle {
+            position: absolute;
+            top: 0rem;
+            right: 0rem;
+            width: 4rem;
+            height: 4rem;
+            border-radius: 50%;
+            background: transparent;
+            opacity: 0;
+            border: 0px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: auto;
+        }
+
+        #menu-toggle:hover {
+            transform: scale(1.1);
+            background: var(--surface2);
+            border-color: var(--accent);
+        }
+
+        #menu-toggle svg {
+            width: 2rem;
+            height: 2rem;
+            stroke: var(--text);
+            transition: transform 0.3s ease;
+        }
+
+        body.header-collapsed #menu-toggle {
+            top: 2rem;
+            background: transparent;
+            opacity: 0;
+        }
+
+        body.header-collapsed #menu-toggle:hover {
+            opacity: 1;
+        }
+
+        body.header-collapsed #menu-toggle svg {
+            transform: rotate(180deg);
+        }
+
+        /* Removido: pointer-events: auto não é mais necessário */
+
+        #logo {
+            display: flex;
+            align-items: center;
+            gap: var(--pad);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            white-space: nowrap;
+            user-select: none;
+            flex-shrink: 0;
+            background: transparent;
+            box-shadow: none;
+            padding: 0;
+        }
+
+        #url-input {
+            max-width: 130px;
+            width: 130px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            padding: 0.8rem 1.4rem;
+            outline: none;
+            transition: border-color 0.2s;
+            box-shadow: none;
+        }
+
+        #url-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        #url-input:focus {
+            border-color: var(--accent);
+        }
+
+        .hbtn {
+            padding: 0.8rem 1.8rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s, transform 0.1s, background 0.2s;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .hbtn:active {
+            transform: scale(0.97);
+        }
+
+        #btn-load {
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        #btn-load:hover {
+            opacity: 0.88;
+        }
+
+        #btn-clear {
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        #btn-clear:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        #status-dot {
+            width: 0.8rem;
+            height: 0.8rem;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+
+        #status-dot.ok {
+            background: var(--success);
+        }
+
+        #status-dot.err {
+            background: var(--danger);
+        }
+
+        #status-dot.load {
+            background: var(--accent);
+            animation: blink 0.9s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.2
+            }
+        }
+
+        /* ── FILTER ROW IN HEADER ──────────────────────── */
+        #header-filter-row {
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #header-filter-row.visible {
+            display: flex;
+        }
+
+        .header-fi {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-fi label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .header-fi select {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            padding: 0.4rem 0.6rem;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            max-width: 90%;
+            text-overflow: ellipsis;
+        }
+
+        .header-fi select:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+        }
+
+        .header-fi select:focus {
+            border-color: var(--accent);
+            outline: 0.3rem solid color-mix(in srgb, var(--accent) 26%, transparent);
+            outline-offset: 0.1rem;
+        }
+
+        /* ── SETTINGS ────────────────────────── */
+        #settings-wrapper {
+            position: relative;
+            margin-left: auto;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.8rem;
+        }
+
+        #settings-top {
+            display: flex;
+            align-items: center;
+            gap: var(--pad);
+            height: 2rem;
+        }
+
+        #btn-timeline,
+        #btn-settings {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            padding: 0;
+            width: 2rem;
+            height: 2rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.15s;
+            text-decoration: none;
+            vertical-align: middle;
+        }
+
+        #btn-timeline:hover,
+        #btn-settings:hover {
+            opacity: 0.9;
+        }
+
+        #btn-timeline:active,
+        #btn-settings:active {
+            transform: scale(0.97);
+        }
+
+        #settings-dropdown {
+            position: absolute;
+            bottom: calc(100% + 0.8rem);
+            right: 0;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem;
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+            min-width: 18rem;
+            text-align: left;
+            z-index: 201;
+            animation: settings-drop-down 0.16s ease-out;
+            transform-origin: bottom right;
+        }
+
+        @keyframes settings-drop-down {
+            from {
+                opacity: 0;
+                transform: translateY(-0.8rem);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .check-label {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .check-label input {
+            accent-color: var(--accent);
+        }
+
+        /* ── MAIN ────────────────────────────── */
+        #main {
+            margin-top: 3.6rem;
+            margin-left: auto;
+            margin-right: auto;
+            width: 66%;
+            min-width: 117.6rem;
+            min-height: 100vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        #left-column {
+            width: 100%;
+            min-width: 0;
+        }
+
+        #calendar-box {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.2rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            height: fit-content;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.4rem;
+            align-items: start;
+        }
+
+        .bottom-column {
+            min-width: 0;
+        }
+
+        .section-stack {
+            display: flex;
+            flex-direction: column;
+            gap: var(--section-gap);
+        }
+
+        #lesson-carousel-section {
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 50rem) {
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── LAYOUT GRID ──────────────────────── *
+        }
+
+        /* ── FILTER ROW ──────────────────────── */
+        #filter-row {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 0;
+        }
+
+        .fi {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .fi label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .fi select {
+            background: transparent;
+            border: 0px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            padding: 0.5rem 1rem;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .fi select:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+        }
+
+        .fi select:focus {
+            border-color: var(--accent);
+            outline: 0.3rem solid color-mix(in srgb, var(--accent) 26%, transparent);
+            outline-offset: 0.1rem;
+        }
+
+        #student-select {
+            border-color: var(--accent);
+            color: var(--accent);
+            max-width: 14rem;
+            min-width: 8rem;
+        }
+
+        .fi-div {
+            width: 0.1rem;
+            height: 1.8rem;
+            background: var(--border);
+        }
+
+        #student-header {
+            display: none;
+            padding: 0 0 2.4rem;
+            border-bottom: 1px solid var(--border);
+            margin-top: 0;
+            margin-bottom: 2.4rem;
+            align-items: center;
+            gap: 3.2rem;
+        }
+
+        #student-header.visible {
+            display: flex;
+        }
+
+        #student-info {
+            flex: 1;
+        }
+
+
+
+        #student-name {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: clamp(2.4rem, 4vw, 3.6rem);
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+
+        #student-meta {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+        }
+
+        /* ── EMPTY ────────────────────────────── */
+        #empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 8rem 0;
+            color: var(--text-muted);
+        }
+
+        #empty svg {
+            opacity: 0.3;
+        }
+
+        #empty p {
+            font-size: 1.3rem;
+        }
+
+        /* ── CONTENT ─────────────────────────── */
+        #content {
+            display: none;
+        }
+
+        #content.visible {
+            display: block;
+        }
+
+        #top-row {
+            display: flex;
+            flex-direction: column;
+            gap: var(--section-gap);
+            align-items: stretch;
+            margin-bottom: var(--section-gap);
+        }
+
+        #notes-side,
+        #calendar-side {
+            display: contents;
+        }
+
+        #calendar-side>.section-label:first-child {
+            margin-top: 0px;
+        }
+
+        #summary-box,
+        #objectives-box {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.2rem 1.6rem;
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #calendar-box {
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #summary-text {
+            font-size: 1.2rem;
+            color: var(--text);
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        #summary-text.is-empty {
+            color: var(--text-muted);
+        }
+
+        /* ── OBJECTIVES TABLE (Supabase) ────── */
+        #objectives-list {
+            overflow-x: auto;
+        }
+
+        #objectives-empty {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ── EXPECTATIVAS CAROUSEL ─────────────────────────────── */
+        #exp-carousel-section {
+            width: 100%;
+        }
+
+        .exp-card {
+            flex: 0 0 40rem;
+            height: 40rem;
+            background: transparent;
+            border-radius: var(--radius);
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .exp-card:hover {
+            transform: translateY(-0.5rem);
+        }
+
+        .exp-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .exp-back-scroll {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .exp-back-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .exp-back-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .obj-nivel-pill {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            font-weight: 900;
+            padding: 0;
+            border: none;
+            white-space: nowrap;
+            background: transparent;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+
+        .obj-autoav-select {
+            font-family: var(--font-body);
+            font-size: 1.1rem;
+            padding: 0 1rem;
+            height: 2.4rem;
+            line-height: 2.4rem;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .obj-comment-btn {
+            background: #262626;
+            color: #fff;
+            border: none;
+            padding: 1rem 2.4rem;
+            border-radius: 999px;
+            font-family: var(--font-display, "Manrope", sans-serif);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: opacity 0.2s, transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            white-space: nowrap;
+        }
+
+        .obj-comment-btn:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        /* ── CSV fallback (mantido) ──────────── */
+        .objective-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+            padding-bottom: 0.8rem;
+        }
+
+        .objective-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .objective-text {
+            font-size: 1.2rem;
+            color: var(--text);
+            line-height: 1.45;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .objective-level {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.03em;
+            font-weight: 700;
+            border: 0px solid transparent;
+            padding: 0.3rem 0.6rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .objective-level.level-below {
+            color: var(--danger-dark);
+            background: rgba(230, 141, 170, 0.12);
+        }
+
+        .objective-level.level-basic {
+            color: var(--danger);
+            background: rgba(212, 140, 225, 0.12);
+        }
+
+        .objective-level.level-adequado {
+            color: var(--success-light);
+            background: rgba(172, 225, 239, 0.12);
+        }
+
+        .objective-level.level-avancado {
+            color: var(--success);
+            background: rgba(120, 174, 218, 0.12);
+        }
+
+        .objective-level.level-unknown {
+            color: var(--text-muted);
+            background: rgba(153, 153, 153, 0.08);
+        }
+
+        /* ── TOOLTIP ─────────────────────────── */
+        [data-tip] {
+            position: relative;
+            cursor: help;
+        }
+
+        [data-tip]::after,
+        [data-tip]::before {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        [data-tip]::after {
+            content: attr(data-tip);
+            bottom: calc(100% + 0.8rem);
+            left: 0;
+            max-width: 24rem;
+            padding: 0.6rem 0.8rem;
+            font-size: 1rem;
+            line-height: 1.35;
+            color: var(--surface);
+            background: var(--text);
+            border-radius: 1rem;
+            transform: translateY(4px);
+            z-index: 20;
+        }
+
+        [data-tip]::before {
+            content: "";
+            bottom: calc(100% + 0.3rem);
+            left: 1.2rem;
+            width: 0.8rem;
+            height: 0.8rem;
+            background: var(--text);
+            transform: translateY(4px) rotate(45deg);
+            border-radius: 2px;
+            z-index: 19;
+        }
+
+        [data-tip]:hover::after,
+        [data-tip]:hover::before {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── NOTAS BOXES ─────────────────────── */
+        .section-label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 1.4rem;
+            letter-spacing: -0.02em;
+        }
+
+        #notas-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 0;
+            margin-bottom: 0;
+            align-items: flex-start;
+        }
+
+        .nota-card-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 14rem;
+        }
+
+        .nota-card {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.2rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            height: 13rem;
+            justify-content: space-between;
+        }
+
+        .math-op {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--text-muted);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            height: 13rem;
+            flex-shrink: 0;
+            padding: 0 0.4rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .nota-card-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 14rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .comp-card {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.2rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            width: 14rem;
+            height: 13rem;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+        }
+
+        .comp-card .nc-label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .comp-card .nc-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--accent);
+            margin-top: 0.4rem;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+        }
+
+        .nota-card.final {
+            border-color: var(--accent);
+            background: var(--surface);
+        }
+
+        .nota-card .nc-label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .nota-card .nc-name {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-style: normal;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .nota-card .nc-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--accent);
+            margin-top: 0.4rem;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+        }
+
+        .nota-card.final .nc-value {
+            font-size: 3.6rem;
+            color: var(--accent);
+        }
+
+        /* performance-based colors (5 pastel levels) */
+        .nota-card .nc-value.perf-vhigh {
+            color: #96e294;
+        }
+
+        .nota-card .nc-value.perf-high {
+            color: #d0eea7;
+        }
+
+        .nota-card .nc-value.perf-mid {
+            color: #f0f07c;
+        }
+
+        .nota-card .nc-value.perf-low {
+            color: #ffcfa1;
+        }
+
+        .nota-card .nc-value.perf-vlow {
+            color: #fb9999;
+        }
+
+        /* weight progress bar */
+        .nc-weight-wrap {
+            margin-top: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nc-weight-bar {
+            flex: 1;
+            height: 1rem;
+            background: var(--surface2);
+            border-radius: 99.9rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nc-weight-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            border-radius: 99.9rem;
+            transition: width 0.4s;
+        }
+
+        /* ── CAROUSEL ────────────────────────── */
+        #carousel-section {
+            margin-bottom: 0rem;
+            width: 100%;
+        }
+
+        .carousel-view {
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            display: flex;
+            gap: 3.5rem;
+            padding: 2rem 0;
+            /* Add padding for rotation space */
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+            perspective: 1000px;
+            margin-bottom: 0;
+        }
+
+        .carousel-card {
+            flex: 0 0 40rem;
+            height: 40rem;
+            background: transparent;
+            /* Move bg to faces */
+            border-radius: var(--radius);
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .cc-inner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .carousel-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .cc-front,
+        .cc-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: var(--surface);
+            border: none;
+            transform: translateZ(0);
+        }
+
+        .cc-back {
+            transform: rotateY(180deg) translateZ(0);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            background: var(--surface);
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .cc-fill {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            transition: height 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .cc-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            padding: 1.75rem;
+            height: 100%;
+            gap: 1.2rem;
+            pointer-events: none;
+        }
+
+        .cc-preview-btn {
+            background: #262626;
+            color: #fff;
+            border: none;
+            padding: 1rem 2.4rem;
+            border-radius: 999px;
+            font-family: var(--font-display, "Manrope", sans-serif);
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: opacity 0.2s, transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+
+        .cc-preview-btn:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        .carousel-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-0.5rem);
+        }
+
+        .carousel-card .cc-label {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            text-transform: lowercase !important;
+        }
+
+        .carousel-card .cc-name {
+            font-family: "Manrope", sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+            margin-bottom: 1rem;
+        }
+
+        .carousel-card .cc-value {
+            font-family: "Manrope", sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text);
+            text-align: center;
+            margin: auto 0;
+            line-height: 1;
+        }
+
+        .carousel-card .cc-weight-pct {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text);
+            text-align: center;
+            display: block;
+            margin-top: auto;
+        }
+
+        /* ── LESSON CAROUSEL ────────────────────────────────── */
+        .lesson-card {
+            flex: 0 0 30rem;
+            height: 30rem;
+            background: transparent;
+            border-radius: var(--radius);
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .lesson-card:hover {
+            transform: translateY(-0.5rem);
+        }
+
+        .lesson-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .lesson-card .cc-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            height: 100%;
+        }
+
+        .lesson-card .cc-name {
+            font-size: 2rem !important;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            margin: 0;
+            width: 100%;
+            text-align: center;
+        }
+
+        .lesson-card .cc-label {
+            font-size: 1.4rem !important;
+        }
+
+        .lesson-card .cc-weight-pct {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-align: center;
+            display: block;
+            margin-top: auto;
+            opacity: 0.8;
+        }
+
+        .lc-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            text-align: left;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .lc-details::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .lc-details::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .lc-detail-item {
+            font-size: 1.2rem;
+            line-height: 1.4;
+            color: var(--text);
+            margin-bottom: 0.2rem;
+        }
+
+        .lc-detail-item strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .lc-back-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            text-align: center !important;
+            width: 100%;
+            color: var(--text);
+            text-transform: lowercase;
+        }
+
+        .exp-card .cc-back {
+            text-align: left !important;
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            padding: 2.4rem !important;
+        }
+
+        .exp-card .lc-detail-item {
+            text-align: left !important;
+            width: 100%;
+        }
+
+        .carousel-nav-wrap {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        @media (max-width: 50rem) {
+
+            .carousel-card,
+            .lesson-card {
+                flex: 0 0 30rem;
+                height: 30rem;
+            }
+
+            .carousel-card,
+            .exp-card {
+                flex: 0 0 28rem;
+                height: 50rem;
+                padding: 2.4rem;
+            }
+
+            .carousel-card .cc-value {
+                font-size: 7rem;
+            }
+
+            .carousel-card .cc-name {
+                font-size: 2.2rem;
+            }
+        }
+
+        .nc-weight-pct {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .anexo-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            width: flex;
+            font-family: "Manrope", sans-serif;
+            font-size: 1rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.15s;
+            white-space: nowrap;
+        }
+
+        .anexo-btn:hover {
+            color: var(--accent);
+        }
+
+        .anexo-btn svg {
+            opacity: 0.8;
+        }
+
+        .anexo-slot {
+            min-height: 1rem;
+            margin-top: 0.6rem;
+            display: flex;
+            align-items: center;
+            border: transparent;
+            padding: 0.4rem 0.6rem;
+            background: transparent;
+        }
+
+        .anexo-slot.empty {
+            opacity: 0.7;
+        }
+
+        .anexo-slot.empty .anexo-btn {
+            pointer-events: none;
+            cursor: default;
+        }
+
+        /* ── CHART ───────────────────────────── */
+        #chart-section {
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #chart-wrap {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 2rem;
+            height: 40rem;
+        }
+
+        #chart-wrap h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 1.6rem;
+        }
+
+        .canvas-wrap {
+            height: 32rem;
+            position: relative;
+        }
+
+
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.6rem;
+        }
+
+        .calendar-title {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        .calendar-nav button {
+            background: transparent;
+            border: 0px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.4rem 0.8rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .calendar-nav button:hover {
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.6rem;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 0.4rem 0;
+        }
+
+        .calendar-day {
+            min-height: 5.2rem;
+            padding: 0.4rem;
+            background: transparent;
+            border: 0px solid transparent;
+            border-radius: var(--radius-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .calendar-day.has-lessons {
+            cursor: pointer;
+        }
+
+        .calendar-day.has-lessons:hover {
+            background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+            border-color: var(--accent) !important;
+        }
+
+        .calendar-day.selected {
+            border-color: var(--accent) !important;
+            background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
+        }
+
+        .calendar-day-number {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1rem;
+            color: var(--text-muted);
+            text-align: right;
+            line-height: 1;
+        }
+
+        .calendar-day.has-lessons .calendar-day-number {
+            color: var(--text);
+        }
+
+
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+
+        .calendar-day.today .calendar-day-number {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* ── LESSON PANEL ────────────────────── */
+        #lesson-panel {
+            margin-top: 1.6rem;
+            border-top: 0px solid var(--border);
+            padding-top: 1.4rem;
+            display: none;
+            flex-direction: column;
+            gap: 0;
+            animation: lpSlideIn 0.18s ease;
+        }
+
+        #lesson-panel.visible {
+            display: flex;
+        }
+
+        @keyframes lpSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #lp-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        #lp-title {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            line-height: 1.4;
+        }
+
+        #lp-title .lp-dot {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        #lp-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0;
+            font-size: 1.4rem;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: color 0.15s;
+        }
+
+        #lp-close:hover {
+            color: var(--text);
+        }
+
+        .lp-row {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .lp-key {
+            color: var(--text-muted);
+            width: 7.2rem;
+            flex-shrink: 0;
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding-top: 0.1rem;
+        }
+
+        .lp-val {
+            color: var(--text);
+            font-weight: 500;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .lp-val.mono {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+        }
+
+        /* navigation when multiple lessons on same day */
+        #lp-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 0px solid var(--border);
+        }
+
+        #lp-nav button {
+            background: transparent;
+            border: 0px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 0.3rem 0.8rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.2s;
+        }
+
+        #lp-nav button:hover {
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+        }
+
+        #lp-nav-label {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            flex: 1;
+            text-align: center;
+        }
+
+        /* ── OCORRÊNCIAS ────────────────────── */
+        #occurrences-section {
+            margin-top: var(--section-gap);
+            display: none;
+        }
+
+        .occurrences-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        #occ-clear-filter {
+            background: color-mix(in srgb, var(--surface) 60%, var(--accent));
+            color: var(--text);
+            border: 0px solid var(--border);
+            border-radius: 999px;
+            padding: 0.4rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+        }
+
+        #occ-clear-filter:hover {
+            transform: translateY(-1px);
+            background: color-mix(in srgb, var(--surface) 40%, var(--accent));
+        }
+
+        #occurrences-box {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            padding: 1.6rem;
+        }
+
+        #occurrences-empty {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        #occurrences-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        #occurrences-table {
+            width: 100%;
+            min-width: 76rem;
+            border-collapse: collapse;
+        }
+
+        #occurrences-table th,
+        #occurrences-table td {
+            text-align: left;
+            padding: 0.7rem 0.6rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.05rem;
+            color: var(--text);
+        }
+
+        #occurrences-table th {
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .occ-sort {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: transparent;
+            border: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            text-transform: lowercase;
+        }
+
+        .occ-sort-icon {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .occurrence-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .occurrence-row:hover {
+            background: color-mix(in srgb, var(--accent) 6%, transparent);
+        }
+
+        .occurrence-row.is-selected {
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+        }
+
+        .occ-desc {
+            color: var(--text-muted);
+        }
+
+        .lesson-card.has-occurrence .cc-fill {
+            background: color-mix(in srgb, var(--danger-dark) 18%, var(--surface)) !important;
+            border-top: 4px solid var(--danger-dark) !important;
+        }
+
+        .lesson-card.has-occurrence .cc-label {
+            color: var(--danger-dark) !important;
+        }
+
+        .lesson-card.has-occurrence {
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-dark) 35%, transparent);
+        }
+
+        /* ── MODAL DE OCORRÊNCIA ─────────────── */
+        #occurrence-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 14, 16, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 3000;
+        }
+
+        #occurrence-modal.visible {
+            display: flex;
+        }
+
+        #occurrence-card {
+            background: var(--surface);
+            border: none;
+            border-radius: var(--radius);
+            width: min(80rem, 94vw);
+            max-height: 88vh;
+            overflow: auto;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+        }
+
+        .occ-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .occ-modal-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .occ-modal-sub {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+        }
+
+        #occ-modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.6rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        #occ-modal-close:hover {
+            color: var(--text);
+        }
+
+        .occ-modal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .occ-modal-section {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+        }
+
+        .occ-modal-label {
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .occ-modal-text {
+            font-size: 1.1rem;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .occ-lesson {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .occ-lesson+.occ-lesson {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .occ-lesson-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .occ-lesson-item {
+            font-size: 1.05rem;
+            color: var(--text);
+        }
+
+        .occ-lesson-item strong {
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        /* ── OBSERVAÇÕES ─────────────────────── */
+        #obs-section {
+            background: var(--surface2);
+            border: 0px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2.4rem;
+            margin-top: 0;
+            margin-bottom: var(--section-gap);
+            font-size: 1rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        #obs-section strong {
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.06em;
+            display: block;
+            margin-bottom: 0.6rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header id="header">
+        <div id="logo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="5" r="2.5" fill="#ace1ef"></circle>
+                <circle cx="5" cy="19" r="2.5" fill="#d75f00"></circle>
+                <circle cx="19" cy="19" r="2.5" fill="#999"></circle>
+                <circle cx="12" cy="12" r="2" fill="#e8e6e3"></circle>
+                <line x1="12" y1="7" x2="12" y2="10" stroke="#ace1ef66" stroke-width="1.5"></line>
+                <line x1="10" y1="13" x2="6.5" y2="17" stroke="#d75f0066" stroke-width="1.5"></line>
+            </svg>
+            organização do ano letivo - dashboard de desempenho
+        </div>
+
+        <div id="header-controls"
+            style="display: flex; align-items: center; gap: 8px; pointer-events: auto; margin-left: 20px;">
+            <input id="url-input" type="url" placeholder="url do google sheets (csv da aba de notas)…"
+                autocomplete="off" spellcheck="false">
+            <button class="hbtn" id="btn-load">carregar</button>
+            <button class="hbtn" id="btn-clear">✕</button>
+            <span id="status-dot" class="ok"></span>
+        </div>
+
+        <div id="header-filter-row" style="margin-left: 10px;">
+            <div class="header-fi">
+                <label for="sel-turma">turma</label>
+                <select id="sel-turma">
+                    <option value="" selected="selected">todas</option>
+                    <option value="101">101</option>
+                    <option value="log10">log10</option>
+                </select>
+            </div>
+            <div class="header-fi">
+                <label for="sel-ano">ano</label>
+                <select id="sel-ano">
+                    <option value="" selected="selected">todos</option>
+                    <option value="1º">1º</option>
+                </select>
+            </div>
+            <div class="header-fi">
+                <label for="sel-turno">turno</label>
+                <select id="sel-turno">
+                    <option value="" selected="selected">todos</option>
+                </select>
+            </div>
+            <div class="header-fi">
+                <label for="student-select">estudante</label>
+                <select id="student-select">
+                    <option value="">selecionar</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="settings-wrapper">
+            <div id="settings-top">
+                <a id="btn-timeline" href="grafos.html" title="grafo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </a>
+                <button id="btn-settings" title="configurações">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path
+                            d="M12 1v2M12 21v2M4.22 4.22l1.41 1.41M18.37 18.37l1.41 1.41M1 12h2M21 12h2M4.22 19.78l1.41-1.41M18.37 5.63l1.41-1.41">
+                        </path>
+                        <circle cx="12" cy="12" r="5.5" fill="none"></circle>
+                    </svg>
+                </button>
+            </div>
+            <div id="settings-dropdown">
+                <!-- theme toggle removed -->
+            </div>
+        </div>
+    </header>
+
+    <!-- MENU TOGGLE (Hamburger) -->
+    <div id="menu-toggle" title="alternar menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </div>
+
+
+    <!-- MAIN -->
+    <div id="main">
+        <!-- LEFT COLUMN (2/3 width) -->
+
+        <!-- EMPTY STATE -->
+        <div id="empty" style="display: flex;">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+            <p>aguarde alguns segundos para carregar seu <strong>relatório de desempenho em geografia</strong> </p>
+        </div>
+
+        <!-- STUDENT HEADER -->
+        <div id="student-header">
+            <div id="student-info">
+                <div id="student-name">—</div>
+                <div id="student-meta">—</div>
+            </div>
+
+        </div>
+
+        <!-- CONTENT (shown after student selected) -->
+        <div id="content" style="position: relative;">
+            <svg id="eac-lines-svg"
+                style="position: absolute; top:0; left:0; width:100%; height:50%; pointer-events: none; z-index: 1;">
+                <path
+                    d="M 343.18333435058594 167.1999969482422 L 343.18333435058594 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                    fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round"></path>
+                <path
+                    d="M 585.9166793823242 167.1999969482422 L 585.9166793823242 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                    fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round"></path>
+                <path
+                    d="M 828.650016784668 167.1999969482422 L 828.650016784668 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                    fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round"></path>
+            </svg>
+
+            <div id="top-row">
+                <!-- 1) RESUMO DO DESEMPENHO -->
+                <div>
+                    <p class="section-label" style="margin-bottom:16px"
+                        data-tip="resumo textual do desempenho geral, com pontos fortes e atenção.">resumo do
+                        desempenho</p>
+                    <div id="summary-box">
+                        <div id="summary-text" class="is-empty">sem resumo disponível para este aluno.</div>
+                    </div>
+                </div>
+
+                <!-- CARROSSEL DE ATIVIDADES -->
+                <div id="carousel-section">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0rem;">
+                        <p class="section-label" style="margin-bottom: 0;">destaques por atividade</p>
+                    </div>
+                    <div class="carousel-view" id="activity-carousel">
+                        <!-- cards do carrossel (preenchidos por js) -->
+                    </div>
+                </div>
+
+                <!-- 2) NOTAS POR ATIVIDADE -->
+                <div id="notas-atividade-section">
+                    <p class="section-label" style="margin-bottom:14px"
+                        data-tip="cada avaliação aparece com nota e peso para entender seu impacto.">notas por
+                        atividade</p>
+                    <div id="notas-grid">
+                        <!-- slots de notas (preenchidos por js) -->
+                    </div>
+                </div>
+
+
+                <div class="section-stack">
+                    <div id="eac-comparison-wrapper"
+                        style="display: flex; flex-direction: column; align-items: center; margin-top: 0px; gap: 10px; position: relative; z-index: 2;">
+                        <div id="eac-comparison-container" style="display: flex; gap: 20px; align-items: center;">
+                            <!-- cards eac (preenchidos por js) -->
+                        </div>
+                    </div>
+
+                    <!-- 4) COMPOSIÇÃO DA NOTA FINAL -->
+                    <div>
+                        <p class="section-label" style="margin-bottom:14px"
+                            data-tip="como cada atividade contribui para a nota final.">composição da nota final</p>
+                        <div id="chart-section" style="margin-top: 0;">
+                            <div id="chart-wrap">
+                                <canvas id="chart-cascata"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+
+                </div>
+
+                <!-- CARROSSEL DE EXPECTATIVAS DE APRENDIZAGEM -->
+                <div id="exp-carousel-section" style="display:none;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0rem;">
+                        <p class="section-label" style="margin-bottom: 0;"
+                            data-tip="expectativas e níveis de domínio para cada habilidade.">expectativas de
+                            aprendizagem</p>
+                    </div>
+                    <div class="carousel-view" id="exp-carousel">
+                        <!-- cards de expectativas (preenchidos por js) -->
+                    </div>
+                    <div id="exp-empty" style="display:none;color:var(--text-muted);font-size:1.2rem;padding:0.4rem 0;">
+                        sem expectativas de aprendizagem para este aluno.</div>
+                </div>
+
+                <!-- 5.5) CARROSSEL DE AULAS -->
+                <div id="lesson-carousel-section" style="display:none;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0rem;">
+                        <p class="section-label" style="margin-bottom: 0;">aulas realizadas</p>
+                    </div>
+                    <div class="carousel-view" id="lesson-carousel">
+                        <!-- cards de aulas (preenchidos por js) -->
+                    </div>
+                </div>
+
+                <div class="bottom-grid">
+                    <!-- 5) CALENDÁRIO DE AULAS -->
+                    <div class="bottom-column">
+                        <p class="section-label" style="margin-bottom:14px">calendário de aulas</p>
+                        <div id="calendar-box">
+                            <div class="calendar-header">
+                                <div class="calendar-title" id="calendar-title">março 2026</div>
+                                <div class="calendar-nav">
+                                    <button id="calendar-prev" style="font-size: 10px;">&lt;</button>
+                                    <button id="calendar-today" style="font-size: 10px;">hoje</button>
+                                    <button id="calendar-next" style="font-size: 10px;">&gt;</button>
+                                </div>
+                            </div>
+                            <div class="calendar-grid">
+                                <div class="calendar-day-header">dom</div>
+                                <div class="calendar-day-header">seg</div>
+                                <div class="calendar-day-header">ter</div>
+                                <div class="calendar-day-header">qua</div>
+                                <div class="calendar-day-header">qui</div>
+                                <div class="calendar-day-header">sex</div>
+                                <div class="calendar-day-header">sáb</div>
+                            </div>
+                            <div class="calendar-grid" id="calendar-days">
+                                <!-- preenchido por js -->
+                            </div>
+
+                            <!-- LESSON INFO PANEL -->
+                            <div id="lesson-panel">
+                                <div id="lp-header">
+                                    <div id="lp-title"><span class="lp-dot" id="lp-dot"></span><span
+                                            id="lp-title-text">—</span></div>
+                                    <button id="lp-close" title="fechar">✕</button>
+                                </div>
+                                <div class="lp-row"><span class="lp-key">data</span><span class="lp-val"
+                                        id="lp-data">—</span></div>
+                                <div class="lp-row"><span class="lp-key">turma</span><span class="lp-val"
+                                        id="lp-turma">—</span></div>
+                                <div class="lp-row"><span class="lp-key">escola</span><span class="lp-val"
+                                        id="lp-escola">—</span></div>
+                                <div class="lp-row"><span class="lp-key">disciplina</span><span class="lp-val"
+                                        id="lp-disc">—</span></div>
+                                <div class="lp-row"><span class="lp-key">períodos</span><span class="lp-val mono"
+                                        id="lp-periodos">—</span></div>
+                                <div class="lp-row"><span class="lp-key">código</span><span class="lp-val mono"
+                                        id="lp-codigo">—</span></div>
+                                <div class="lp-row" id="lp-row-av" style="display:none"><span
+                                        class="lp-key">avaliação</span><span class="lp-val" id="lp-avaliacao">—</span>
+                                </div>
+                                <div class="lp-row" id="lp-row-par" style="display:none"><span
+                                        class="lp-key">parecer</span><span class="lp-val" id="lp-parecer">—</span>
+                                </div>
+                                <div class="lp-row" id="lp-row-hab" style="display:none"><span
+                                        class="lp-key">habilidades</span><span class="lp-val"
+                                        id="lp-habilidades">—</span></div>
+                                <div class="lp-row" id="lp-row-obj" style="display:none"><span
+                                        class="lp-key">objetos</span><span class="lp-val" id="lp-objetos">—</span>
+                                </div>
+                                <div id="lp-report-row" style="display:none;padding:6px 0 2px">
+                                    <a id="lp-report-link" href="#" class="cc-preview-btn"
+                                        style="width:100%;justify-content:center">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.5">
+                                            <path d="M9 12h6M12 9v6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
+                                        </svg>
+                                        ver relatório da aula
+                                    </a>
+                                </div>
+                                <div id="lp-nav" style="display:none">
+                                    <button id="lp-prev">‹</button>
+                                    <span id="lp-nav-label"></span>
+                                    <button id="lp-next">›</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6) GRAFO DE AULAS -->
+                    <div class="bottom-column">
+                        <p class="section-label" style="margin-bottom:14px">grafo de aulas</p>
+                        <div id="grafo-box">
+                            <div id="grafo-container"></div>
+
+                            <!-- PAINEL DE INFORMAÇÃO DO GRAFO -->
+                            <div id="grafo-info-panel">
+                                <button class="grafo-info-close" type="button">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5">
+                                        <path d="M18 6L6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <div id="grafo-info-type">tipo</div>
+                                <div id="grafo-info-title">título do nó</div>
+                                <div id="grafo-report-container" style="display:none">
+                                    <button class="grafo-report-btn" type="button">abrir relatório da
+                                        aula</button>
+                                </div>
+                            </div>
+
+                            <div id="grafo-empty">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" opacity="0.3">
+                                    <circle cx="12" cy="5" r="2" />
+                                    <circle cx="5" cy="19" r="2" />
+                                    <circle cx="19" cy="19" r="2" />
+                                    <line x1="12" y1="7" x2="6.5" y2="17" />
+                                    <line x1="12" y1="7" x2="17.5" y2="17" />
+                                    <line x1="7" y1="19" x2="17" y2="19" />
+                                </svg>
+                                <span>selecione um aluno</span>
+                            </div>
+                            <div id="grafo-legend" style="display:none">
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#b1b1b1"></span>aula</div>
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#f77216;border-radius:0;transform:rotate(45deg)"></span>objeto
+                                </div>
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#f97316;clip-path:polygon(50% 0%,100% 100%,0% 100%)"></span>habilidade
+                                </div>
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#a855f7"></span>avaliação</div>
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#f5cf11"></span>parecer</div>
+                                <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                        style="background:#06b6d4"></span>material</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- GRAFO DE CONTEÚDOS -->
+                <div id="grafo-conteudos-section" style="margin-top:0; margin-bottom: var(--section-gap);">
+                    <p class="section-label" style="margin-bottom:14px">grafo de conteúdos</p>
+                    <div id="grafo-conteudos-box"
+                        style="background: var(--surface); border: none; border-radius: var(--radius); padding: 1.2rem 1.6rem; height: 500px; position: relative; display: flex; flex-direction: column;">
+                        <div id="grafo-conteudos-container" style="flex:1;"></div>
+
+                        <!-- PAINEL DE INFORMAÇÃO -->
+                        <div id="grafo-conteudos-info-panel"
+                            style="position: absolute; display: none; flex-direction: column; background: var(--surface); color: var(--text); padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); z-index: 2000; min-width: 160px; max-width: 260px;">
+                            <button class="grafo-conteudos-info-close" type="button"
+                                style="position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 4px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <path d="M18 6L6 18M6 6l12 12" />
+                                </svg>
+                            </button>
+                            <div id="grafo-conteudos-info-type"
+                                style="font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; color: var(--text-muted); text-transform: lowercase; margin-bottom: 4px; padding-right: 20px;">
+                                tipo</div>
+                            <div id="grafo-conteudos-info-title"
+                                style="font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.3;">
+                                título do nó</div>
+                        </div>
+
+                        <div id="grafo-conteudos-empty"
+                            style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-muted); font-size: 1rem; font-weight: 500;">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" opacity="0.3">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="5" cy="19" r="2" />
+                                <circle cx="19" cy="19" r="2" />
+                                <line x1="12" y1="7" x2="6.5" y2="17" />
+                                <line x1="12" y1="7" x2="17.5" y2="17" />
+                                <line x1="7" y1="19" x2="17" y2="19" />
+                            </svg>
+                            <span>selecione um aluno</span>
+                        </div>
+                        <div id="grafo-conteudos-legend"
+                            style="position: absolute; top: 1.2rem; right: 1.6rem; display: none; align-items: flex-start; flex-direction: column; gap: 6px; background: color-mix(in srgb, var(--surface) 90%, transparent); padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); pointer-events: none; z-index: 10;">
+                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                    style="background:#b1b1b1"></span>aula</div>
+                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                    style="background:#f77216;border-radius:0;transform:rotate(45deg)"></span>objeto
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OCORRÊNCIAS -->
+                <div id="occurrences-section">
+                    <div class="occurrences-header">
+                        <p class="section-label" style="margin-bottom:0">ocorrências de cada aluno</p>
+                        <button id="occ-clear-filter" style="display:none">limpar filtro</button>
+                    </div>
+                    <div id="occurrences-box">
+                        <div id="occurrences-empty">selecione um aluno para ver ocorrências.</div>
+                        <div id="occurrences-table-wrap" style="display:none">
+                            <table id="occurrences-table">
+                                <thead>
+                                    <tr>
+                                        <th><button class="occ-sort" data-key="nome">nome<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                        <th><button class="occ-sort" data-key="tipo">tipo<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                        <th><button class="occ-sort" data-key="descricao">descrição<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                        <th><button class="occ-sort" data-key="situacao">situação<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                        <th><button class="occ-sort" data-key="codigo">código da aula<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                        <th><button class="occ-sort" data-key="dataHora">data e hora<span
+                                                    class="occ-sort-icon">↕</span></button></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="occurrences-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OBSERVAÇÕES -->
+                <div id="obs-section" style="display:none">
+                    <strong>observações</strong>
+                    <span id="obs-text"></span>
+                </div>
+
+            </div><!-- /#left-column -->
+        </div><!-- /#main -->
+
+
+
+        <!-- MODAL DE OCORRÊNCIA -->
+        <div id="occurrence-modal">
+            <div id="occurrence-card">
+                <div class="occ-modal-header">
+                    <div>
+                        <div class="occ-modal-title" id="occ-modal-title">ocorrência</div>
+                        <div class="occ-modal-sub" id="occ-modal-sub">—</div>
+                    </div>
+                    <button id="occ-modal-close" title="fechar">✕</button>
+                </div>
+                <div class="occ-modal-grid">
+                    <div class="occ-modal-section">
+                        <div class="occ-modal-label">aluno</div>
+                        <div class="occ-modal-text" id="occ-modal-aluno">—</div>
+                    </div>
+                    <div class="occ-modal-section">
+                        <div class="occ-modal-label">tipo</div>
+                        <div class="occ-modal-text" id="occ-modal-tipo">—</div>
+                    </div>
+                    <div class="occ-modal-section">
+                        <div class="occ-modal-label">situação</div>
+                        <div class="occ-modal-text" id="occ-modal-situacao">—</div>
+                    </div>
+                    <div class="occ-modal-section">
+                        <div class="occ-modal-label">código da aula</div>
+                        <div class="occ-modal-text" id="occ-modal-codigo">—</div>
+                    </div>
+                    <div class="occ-modal-section">
+                        <div class="occ-modal-label">data e hora</div>
+                        <div class="occ-modal-text" id="occ-modal-datahora">—</div>
+                    </div>
+                </div>
+                <div class="occ-modal-section" style="margin-bottom: 1.2rem;">
+                    <div class="occ-modal-label">descrição completa</div>
+                    <div class="occ-modal-text" id="occ-modal-descricao">—</div>
+                </div>
+                <div class="occ-modal-section">
+                    <div class="occ-modal-label">aula e conteúdo</div>
+                    <div class="occ-lesson" id="occ-modal-lesson">—</div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // ── Supabase config (dashboard local do professor) ──
+            // ATENÇÃO: service_role key — apenas para uso local, NÃO publicar na web
+            window.SUPABASE_CONFIG = {
+                url: "https://YOUR_PROJECT.supabase.co",
+                key: "YOUR_SUPABASE_KEY",
+            };
+            try { localStorage.setItem("SUPABASE_CONFIG", JSON.stringify(window.SUPABASE_CONFIG)); } catch (e) { }
+        </script>
+        <script src="dashboard.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>postagem - blog de geografia</title>
+        <meta
+            name="description"
+            content="Postagem detalhada do blog de geografia."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="style.css" />
+        <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=YOUR_ADSENSE_PUBLISHER_ID"
+            crossorigin="anonymous"
+        ></script>
+
+        <style>
+            /* ── PAGE-SPECIFIC: postagem ───────────────────────── */
+
+            /* article .post-title is h1-sized (overrides card style from style.css) */
+            .post-article .post-title {
+                font-size: var(--text-h1);
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                line-height: 1;
+            }
+
+            /* article .post-excerpt has different sizing than card context */
+            .post-article .post-excerpt {
+                margin-top: var(--space-sm);
+                font-size: var(--text-body);
+                line-height: 1.65;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="app">
+            <div class="shell">
+                <!-- HEADER -->
+                <header>
+                    <div class="logo">professor gabriel</div>
+                    <div class="nav-actions">
+                        <nav class="nav-menu" id="navMenu">
+                            <a href="home.html" class="nav-link">home</a>
+                            <a href="postagem.html" class="nav-link is-active"
+                                >postagem</a
+                            >
+                        </nav>
+
+                        <button
+                            class="hamburger"
+                            id="hamburger"
+                            aria-label="menu"
+                        >
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- MAIN CONTENT -->
+                <main>
+                    <div class="post-layout">
+                        <article
+                            class="post-article"
+                            aria-label="conteudo da postagem"
+                        >
+                            <a
+                                class="post-home-link"
+                                id="post-home-link"
+                                href="home.html"
+                                >voltar para home</a
+                            >
+                            <h1 class="post-title" id="post-title"></h1>
+                            <div class="post-meta-row">
+                                <span class="meta-pill" id="post-date"></span>
+                                <span class="meta-pill" id="post-year"></span>
+                                <span class="meta-pill" id="post-theme"></span>
+                            </div>
+                            <p class="post-excerpt" id="post-excerpt"></p>
+                            <div class="post-content" id="post-content"></div>
+
+                            <div class="post-flow-nav">
+                                <button
+                                    type="button"
+                                    class="flow-btn"
+                                    id="prev-post"
+                                >
+                                    postagem anterior
+                                </button>
+                                <button
+                                    type="button"
+                                    class="flow-btn"
+                                    id="next-post"
+                                >
+                                    proxima postagem
+                                </button>
+                            </div>
+                        </article>
+
+                        <aside class="side-stack">
+                            <section
+                                class="menu-panel"
+                                aria-label="navegacao por ano escolar"
+                            >
+                                <h2 class="side-title">
+                                    navegacao por ano escolar
+                                </h2>
+                                <div class="filter-list" id="year-nav"></div>
+                            </section>
+
+                            <section
+                                class="menu-panel"
+                                aria-label="navegacao por tema"
+                            >
+                                <h2 class="side-title">navegacao por tema</h2>
+                                <div class="filter-list" id="theme-nav"></div>
+                            </section>
+
+                            <section
+                                class="menu-panel"
+                                aria-label="postagens relacionadas"
+                            >
+                                <h2 class="side-title">
+                                    postagens relacionadas
+                                </h2>
+                                <div
+                                    class="related-list"
+                                    id="related-list"
+                                ></div>
+                            </section>
+                        </aside>
+                    </div>
+
+                    <!-- FOOTER -->
+                    <footer>
+                        <p>blog de geografia · professor gabriel</p>
+                    </footer>
+                </main>
+            </div>
+            <!-- /shell -->
+        </div>
+        <!-- /app -->
+
+        <script src="blog-data.js"></script>
+        <script>
+            // ── THEME TOGGLE REMOVED ──
+            const html = document.documentElement;
+            html.setAttribute("data-theme", "light");
+
+            // ── MOBILE MENU ──────────────────────────────────────────
+            const hamburger = document.getElementById("hamburger");
+            const navMenu = document.getElementById("navMenu");
+
+            hamburger.addEventListener("click", () => {
+                navMenu.classList.toggle("active");
+                // Animate hamburger to X (optional but premium)
+                const spans = hamburger.querySelectorAll("span");
+                if (navMenu.classList.contains("active")) {
+                    spans[0].style.transform = "translateY(6px) rotate(45deg)";
+                    spans[1].style.opacity = "0";
+                    spans[2].style.transform =
+                        "translateY(-6px) rotate(-45deg)";
+                } else {
+                    spans[0].style.transform = "none";
+                    spans[1].style.opacity = "1";
+                    spans[2].style.transform = "none";
+                }
+            });
+
+            // Close menu when clicking links
+            document.querySelectorAll(".nav-link").forEach((link) => {
+                link.addEventListener("click", () => {
+                    navMenu.classList.remove("active");
+                    const spans = hamburger.querySelectorAll("span");
+                    spans[0].style.transform = "none";
+                    spans[1].style.opacity = "1";
+                    spans[2].style.transform = "none";
+                });
+            });
+
+            // ── BLOG FUNCTIONALITY ──────────────────────────────────
+            const THEME_KEY = "geo_blog_theme";
+            const data = window.GEO_BLOG_DATA;
+            const params = new URLSearchParams(window.location.search);
+            const requestedId = params.get("id");
+
+            const currentPost =
+                data.posts.find((post) => post.id === requestedId) ||
+                data.posts[0];
+
+            function formatDate(isoDate) {
+                const [year, month, day] = isoDate.split("-");
+                return `${day}/${month}/${year}`;
+            }
+
+            function openPost(postId) {
+                window.location.href = `postagem.html?id=${encodeURIComponent(postId)}`;
+            }
+
+            function buildFilterButton(label, isActive, onClick) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className =
+                    "filter-btn" + (isActive ? " is-active" : "");
+                button.textContent = label;
+                button.addEventListener("click", onClick);
+                return button;
+            }
+
+            function renderArticle(post) {
+                document.getElementById("post-title").textContent = post.title;
+                document.getElementById("post-date").textContent = formatDate(
+                    post.date,
+                );
+                document.getElementById("post-year").textContent =
+                    post.yearLabel;
+                document.getElementById("post-theme").textContent = post.theme;
+                document.getElementById("post-excerpt").textContent =
+                    post.excerpt;
+                document.getElementById("post-home-link").href =
+                    `home.html?ano=${encodeURIComponent(post.yearId)}&tema=${encodeURIComponent(post.theme)}`;
+
+                const contentContainer =
+                    document.getElementById("post-content");
+                contentContainer.innerHTML = "";
+
+                post.content.forEach((section) => {
+                    const block = document.createElement("section");
+                    block.className = "content-block";
+
+                    const heading = document.createElement("h3");
+                    heading.className = "content-heading";
+                    heading.textContent = section.heading;
+                    block.appendChild(heading);
+
+                    if (Array.isArray(section.paragraphs)) {
+                        section.paragraphs.forEach((paragraph) => {
+                            const paragraphNode = document.createElement("p");
+                            paragraphNode.textContent = paragraph;
+                            block.appendChild(paragraphNode);
+                        });
+                    }
+
+                    if (
+                        Array.isArray(section.list) &&
+                        section.list.length > 0
+                    ) {
+                        const list = document.createElement("ul");
+                        section.list.forEach((item) => {
+                            const li = document.createElement("li");
+                            li.textContent = item;
+                            list.appendChild(li);
+                        });
+                        block.appendChild(list);
+                    }
+
+                    contentContainer.appendChild(block);
+                });
+            }
+
+            function renderYearNavigation(post) {
+                const yearNav = document.getElementById("year-nav");
+                yearNav.innerHTML = "";
+
+                data.years.forEach((year) => {
+                    const firstByYear = data.posts.find(
+                        (item) => item.yearId === year.id,
+                    );
+                    if (!firstByYear) return;
+
+                    const button = buildFilterButton(
+                        year.label,
+                        year.id === post.yearId,
+                        () => {
+                            openPost(firstByYear.id);
+                        },
+                    );
+
+                    yearNav.appendChild(button);
+                });
+            }
+
+            function renderThemeNavigation(post) {
+                const themeNav = document.getElementById("theme-nav");
+                themeNav.innerHTML = "";
+
+                data.themes.forEach((theme) => {
+                    const firstByTheme = data.posts.find(
+                        (item) => item.theme === theme,
+                    );
+                    if (!firstByTheme) return;
+
+                    const button = buildFilterButton(
+                        theme,
+                        theme === post.theme,
+                        () => {
+                            openPost(firstByTheme.id);
+                        },
+                    );
+
+                    themeNav.appendChild(button);
+                });
+            }
+
+            function renderRelated(post) {
+                const relatedList = document.getElementById("related-list");
+                relatedList.innerHTML = "";
+
+                const sameYearOrTheme = data.posts.filter(
+                    (item) =>
+                        item.id !== post.id &&
+                        (item.yearId === post.yearId ||
+                            item.theme === post.theme),
+                );
+
+                const fallback = data.posts.filter(
+                    (item) => item.id !== post.id,
+                );
+                const finalRelated = [...sameYearOrTheme];
+
+                fallback.forEach((item) => {
+                    if (finalRelated.length >= 6) return;
+                    if (
+                        !finalRelated.some((related) => related.id === item.id)
+                    ) {
+                        finalRelated.push(item);
+                    }
+                });
+
+                finalRelated.slice(0, 6).forEach((item) => {
+                    const link = document.createElement("a");
+                    link.className = "related-item";
+                    link.href = `postagem.html?id=${encodeURIComponent(item.id)}`;
+
+                    const title = document.createElement("p");
+                    title.className = "related-title";
+                    title.textContent = item.title;
+
+                    const meta = document.createElement("p");
+                    meta.className = "related-meta";
+                    meta.textContent = `${formatDate(item.date)} | ${item.yearLabel} | ${item.theme}`;
+
+                    link.appendChild(title);
+                    link.appendChild(meta);
+                    relatedList.appendChild(link);
+                });
+            }
+
+            function setupFlowNavigation(post) {
+                const index = data.posts.findIndex(
+                    (item) => item.id === post.id,
+                );
+                const newerPost = index > 0 ? data.posts[index - 1] : null;
+                const olderPost =
+                    index < data.posts.length - 1
+                        ? data.posts[index + 1]
+                        : null;
+
+                const prevButton = document.getElementById("prev-post");
+                const nextButton = document.getElementById("next-post");
+
+                prevButton.disabled = !olderPost;
+                nextButton.disabled = !newerPost;
+
+                prevButton.style.opacity = olderPost ? "1" : "0.45";
+                nextButton.style.opacity = newerPost ? "1" : "0.45";
+
+                prevButton.addEventListener("click", () => {
+                    if (olderPost) openPost(olderPost.id);
+                });
+
+                nextButton.addEventListener("click", () => {
+                    if (newerPost) openPost(newerPost.id);
+                });
+            }
+
+            if (currentPost) {
+                renderArticle(currentPost);
+                renderYearNavigation(currentPost);
+                renderThemeNavigation(currentPost);
+                renderRelated(currentPost);
+                setupFlowNavigation(currentPost);
+            }
+        </script>
+    </body>
+</html>

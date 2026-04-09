@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dashboard de desempenho — notas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
+    <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=YOUR_ADSENSE_PUBLISHER_ID"
+        crossorigin="anonymous"></script>
+    <style>
+        /* ── PAGE-SPECIFIC: dashboard ───────────────────────── */
+        html,
+        body {
+            height: 100%;
+            line-height: 1.45;
+        }
+
+        :root {
+            --pad: 20px;
+            --section-gap: 24px;
+        }
+
+        /* remove shell top padding so hero is flush */
+        .shell { padding-top: 0; }
+
+        /* ── DASHBOARD HERO BANNER (full-width) ───── */
+        .dash-hero {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            min-height: 140px;
+            background: var(--color-mint);
+            border-radius: 0;
+            overflow: hidden;
+            margin-bottom: 0;
+            position: relative;
+            /* break out of .shell to go full-width */
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+        }
+
+        .dash-hero-content {
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: var(--sp-1);
+            z-index: 2;
+        }
+
+        .dash-hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            letter-spacing: var(--tracking-wider);
+            color: rgba(26, 25, 24, .45);
+        }
+
+        .dash-hero-title {
+            font-family: var(--font-display);
+            font-size: var(--text-h1);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: var(--tracking-tight);
+            color: var(--dark);
+        }
+
+        .dash-hero-sub {
+            font-family: var(--font-body);
+            font-size: var(--text-small);
+            font-weight: 400;
+            color: rgba(26, 25, 24, .5);
+            max-width: 50ch;
+            line-height: 1.4;
+            margin-top: 4px;
+        }
+
+        .dash-hero-grid {
+            width: 220px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .dash-hero-grid .pixel-grid {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+        }
+
+        .dash-hero-grid .px.filled {
+            background: var(--color-white);
+        }
+
+        .dash-hero-grid .px.empty {
+            background: var(--color-mint);
+        }
+
+        @media (max-width: 768px) {
+            .dash-hero {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+
+            .dash-hero-content {
+                padding: var(--space-md) var(--space-sm);
+            }
+
+            .dash-hero-title {
+                font-size: var(--text-h2);
+            }
+
+            .dash-hero-grid {
+                height: 80px;
+                width: 100%;
+            }
+
+            .dash-hero-grid .pixel-grid {
+                grid-template-columns: repeat(6, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+            }
+        }
+
+        /* ── DASHBOARD TOOLBAR ─────────────────────────── */
+        #dashboard-toolbar {
+            display: flex;
+            align-items: center;
+            gap: var(--sp-3);
+            flex-wrap: wrap;
+            padding: var(--sp-4) var(--space-md);
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            margin-bottom: 24px;
+        }
+
+        /* ── GRAFO DE AULAS ─────────────────────────────────── */
+        #grafo-box {
+            width: 100%;
+            height: 100%;
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #grafo-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        #grafo-info-panel {
+            position: absolute;
+            background: var(--bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: var(--sp-3);
+            width: 200px;
+            display: none;
+            flex-direction: column;
+            gap: var(--sp-2);
+            z-index: 1000;
+            pointer-events: auto;
+        }
+
+        #grafo-info-title {
+            font-family: var(--font-display);
+            font-size: var(--text-small);
+            font-weight: 800;
+            color: var(--text);
+            margin-right: 15px;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        #grafo-info-type {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            text-transform: lowercase;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+        }
+
+        .grafo-info-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .grafo-info-close:hover {
+            color: var(--text);
+        }
+
+        .grafo-report-btn {
+            background: var(--accent);
+            color: var(--white);
+            border: none;
+            border-radius: 99px;
+            padding: 7px 14px;
+            font-family: var(--font-display);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: opacity 0.2s, transform 0.1s;
+            margin-top: 5px;
+        }
+
+        .grafo-report-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        #grafo-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--sp-2);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: var(--text-small);
+            letter-spacing: var(--tracking-wide);
+            pointer-events: none;
+        }
+
+        #grafo-legend {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--sp-3);
+            background: color-mix(in srgb, var(--surface) 85%, transparent);
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            padding: 10px 14px;
+            pointer-events: none;
+            max-width: calc(100% - 30px);
+            z-index: 5;
+        }
+
+        .grafo-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: var(--tracking-wide);
+            white-space: nowrap;
+        }
+
+        .grafo-legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 500px) {
+            :root {
+                --pad: 12px;
+            }
+
+            /* ── TOOLBAR MOBILE ── */
+            #dashboard-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: var(--sp-2);
+            }
+
+            #url-input {
+                width: 180px;
+                max-width: 180px;
+                font-size: var(--text-small);
+                padding: 6px 10px;
+            }
+
+            .hbtn {
+                padding: 6px 12px;
+                font-size: var(--text-small);
+            }
+
+            #header-filter-row {
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-left: 0 !important;
+            }
+
+            .header-fi select {
+                min-width: 80px;
+                max-width: 100px;
+                font-size: var(--text-small);
+                padding: 3px 5px;
+            }
+
+            .header-fi label {
+                font-size: var(--text-caption);
+            }
+
+            /* ── MAIN MOBILE ── */
+            #main {
+                padding-bottom: 24px;
+                min-height: auto;
+                width: 100% !important;
+                max-width: none !important;
+                min-width: 0 !important;
+            }
+
+            #left-column {
+                width: 100%;
+            }
+
+            /* ── NOTAS GRID MOBILE ── */
+            #notas-atividade-section {
+                display: none !important;
+            }
+
+            .nota-card {
+                height: 120px;
+                padding: var(--sp-2) var(--sp-3);
+            }
+        .nota-card:hover {
+            box-shadow: var(--shadow-2);
+            transform: translateY(-2px);
+        }
+
+            .nota-card .nc-value {
+                font-size: var(--text-h2);
+            }
+
+            .nota-card.final .nc-value {
+                font-size: var(--text-h2);
+            }
+
+            .nota-card .nc-label {
+                font-size: var(--text-caption);
+            }
+
+            .nota-card .nc-name {
+                font-size: var(--text-caption);
+            }
+
+            /* ── MATH OP MOBILE ── */
+            .math-op {
+                height: 120px;
+                font-size: var(--text-h3);
+                padding: 0 2px;
+            }
+
+            /* ── EAC COMPARISON MOBILE ── */
+            #eac-comparison-wrapper {
+                display: none !important;
+            }
+
+            #eac-lines-svg {
+                display: none !important;
+            }
+
+            #eac-comparison-container {
+                display: none !important;
+            }
+
+            .comp-card {
+                width: 120px !important;
+                height: 120px;
+                padding: var(--sp-2) var(--sp-3);
+            }
+        .comp-card:hover {
+            box-shadow: var(--shadow-2);
+            transform: translateY(-2px);
+        }
+
+            .comp-card .nc-value {
+                font-size: var(--text-h2);
+            }
+
+            /* ── CHART MOBILE ── */
+            #chart-section {
+                margin-bottom: 0;
+            }
+
+            #chart-wrap {
+                height: 280px;
+                padding: var(--sp-4);
+                margin-bottom: var(--sp-4);
+            }
+
+            .canvas-wrap {
+                height: 250px;
+            }
+
+            /* ── SECTION LABELS MOBILE ── */
+            .section-label {
+                font-size: var(--text-caption);
+                margin-bottom: var(--sp-3);
+            }
+
+            /* ── SUMMARY / OBJECTIVES / CALENDAR MOBILE ── */
+            #summary-box,
+            #objectives-box {
+                padding: var(--sp-2) var(--sp-4);
+                margin-bottom: 0;
+            }
+
+            #calendar-box {
+                margin-bottom: 0;
+                padding: var(--sp-2) var(--sp-3);
+            }
+
+            .calendar-grid {
+                gap: var(--sp-1);
+            }
+
+            .calendar-day {
+                min-height: 44px;
+                padding: 2px;
+            }
+
+            .calendar-day-number,
+            .calendar-day-content {
+                font-size: var(--text-caption);
+            }
+
+            .calendar-day-header {
+                font-size: var(--text-caption);
+                padding: 2px 0;
+            }
+
+            .calendar-nav button {
+                padding: 2px 6px;
+                font-size: var(--text-caption);
+            }
+
+            .calendar-title {
+                font-size: var(--text-caption);
+            }
+
+            /* ── OBS MOBILE ── */
+            #obs-section {
+                padding: var(--sp-4);
+                margin-bottom: 24px;
+                font-size: var(--text-caption);
+            }
+        }
+
+        /* ── HEADER CONTROLS ──────────────────────── */
+        #header-controls {
+            display: flex;
+            align-items: center;
+            gap: var(--sp-2);
+        }
+
+        #url-input {
+            max-width: 360px;
+            width: 100%;
+            flex: 1;
+            min-width: 120px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            padding: 8px 18px;
+            outline: none;
+            transition: border-color 0.2s;
+            box-shadow: none;
+        }
+
+        #url-input::placeholder {
+            color: var(--text-muted);
+        }
+        
+      .hbtn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 99px;
+            font-family: var(--font-display);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s, transform 0.1s, background 0.2s;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .hbtn:active {
+            transform: scale(0.97);
+        }
+
+        #btn-load {
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        #btn-load:hover {
+            opacity: 0.88;
+        }
+
+        #btn-clear {
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        #btn-clear:hover {
+            color: var(--danger);
+        
+        }
+
+        #status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+
+        #status-dot.ok {
+            background: var(--success);
+        }
+
+        #status-dot.err {
+            background: var(--danger);
+        }
+
+        #status-dot.load {
+            background: var(--accent);
+            animation: blink 0.9s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.2
+            }
+        }
+
+        /* ── FILTER ROW IN HEADER ──────────────────────── */
+        #header-filter-row {
+            display: none;
+            align-items: center;
+            gap: var(--sp-3);
+        }
+
+        #header-filter-row.visible {
+            display: flex;
+        }
+
+        .header-fi {
+            display: flex;
+            align-items: center;
+            gap: var(--sp-2);
+        }
+
+        .header-fi label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .header-fi select {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            padding: 4px 6px;
+            outline: none;
+            cursor: pointer;
+            max-width: 90%;
+            text-overflow: ellipsis;
+        }
+
+        .header-fi select:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+    
+        }
+        .header-fi select:focus {
+            outline-offset: 1px;
+        }
+
+        /* settings removed — using design system header */
+
+        /* ── MAIN ────────────────────────────── */
+        #main {
+            width: 100%;
+            min-height: 50vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        #left-column {
+            width: 100%;
+            min-width: 0;
+        }
+
+        #calendar-box {
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: var(--sp-3) var(--sp-4);
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            height: fit-content;
+        }
+
+        /* ── CONTAINERS (design-system pattern) ──── */
+        .dash-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 var(--space-6);
+        }
+
+        .bottom-grid .dash-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .bottom-column {
+            min-width: 0;
+        }
+
+        #lesson-carousel-section {
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 500px) {
+            .bottom-grid .dash-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── FILTER ROW ──────────────────────── */
+        #filter-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 0;
+        }
+
+        .fi {
+            display: flex;
+            align-items: center;
+            gap: var(--sp-2);
+        }
+
+        .fi label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .fi select {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            padding: 5px 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .fi select:hover {
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+        }
+
+        .fi select:focus {
+            outline-offset: 1px;
+        }
+
+        #student-select {
+            color: var(--accent);
+            max-width: 140px;
+            min-width: 80px;
+        }
+
+        .fi-div {
+            width: 1px;
+            height: 18px;
+            background: var(--border);
+        }
+
+        /* student-header removed — merged into .dash-hero */
+
+        /* ── EMPTY ────────────────────────────── */
+        #empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--sp-3);
+            padding: 80px 0;
+            color: var(--text-muted);
+        }
+
+        #empty svg {
+            opacity: 0.3;
+        }
+
+        #empty p {
+            font-family: var(--font-mono);
+            font-size: var(--text-small);
+            letter-spacing: var(--tracking-wide);
+        }
+
+        /* ── CONTENT ─────────────────────────── */
+        #content {
+            display: none;
+        }
+
+        #content.visible {
+            display: block;
+        }
+
+        /* #top-row removed — sections are now independent full-width blocks */
+
+        #notes-side,
+        #calendar-side {
+            display: contents;
+        }
+
+        #calendar-side>.section-label:first-child {
+            margin-top: 0px;
+        }
+
+        #summary-box,
+        #objectives-box {
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: var(--sp-3) var(--sp-4);
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #calendar-box {
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #summary-text {
+            font-size: var(--text-small);
+            color: var(--text);
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        #summary-text.is-empty {
+            color: var(--text-muted);
+        }
+
+        #objectives-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--sp-2);
+        }
+
+        .objective-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--sp-3);
+            border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+            padding-bottom: 8px;
+        }
+
+        .objective-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .objective-text {
+            font-size: var(--text-small);
+            color: var(--text);
+            line-height: 1.45;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .objective-level {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            letter-spacing: var(--tracking-wide);
+            font-weight: 700;
+            text-transform: lowercase;
+            border: 1.5px solid currentColor;
+            border-radius: 99px;
+            padding: 3px 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .objective-level.level-below {
+            color: var(--danger-dark);
+            background: rgba(230, 141, 170, 0.12);
+        }
+
+        .objective-level.level-basic {
+            color: var(--danger);
+            background: rgba(212, 140, 225, 0.12);
+        }
+
+        .objective-level.level-adequado {
+            color: var(--success-light);
+            background: rgba(172, 225, 239, 0.12);
+        }
+
+        .objective-level.level-avancado {
+            color: var(--success);
+            background: rgba(120, 174, 218, 0.12);
+        }
+
+        .objective-level.level-unknown {
+            color: var(--text-muted);
+            background: rgba(153, 153, 153, 0.08);
+        }
+
+        #objectives-empty {
+            font-size: var(--text-small);
+            color: var(--text-muted);
+        }
+
+        /* ── TOOLTIP ─────────────────────────── */
+        [data-tip] {
+            position: relative;
+            cursor: help;
+        }
+
+        [data-tip]::after,
+        [data-tip]::before {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        [data-tip]::after {
+            content: attr(data-tip);
+            bottom: calc(100% + 8px);
+            left: 0;
+            max-width: 240px;
+            padding: 6px 8px;
+            font-size: var(--text-caption);
+            line-height: 1.35;
+            color: var(--surface);
+            background: var(--text);
+            border-radius: 0;
+            transform: translateY(4px);
+            z-index: 20;
+        }
+
+        [data-tip]::before {
+            content: "";
+            bottom: calc(100% + 3px);
+            left: 12px;
+            width: 8px;
+            height: 8px;
+            background: var(--text);
+            transform: translateY(4px) rotate(45deg);
+            border-radius: 2px;
+            z-index: 19;
+        }
+
+        [data-tip]:hover::after,
+        [data-tip]:hover::before {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── NOTAS BOXES ─────────────────────── */
+        .section-label {
+            font-family: var(--font-display);
+            font-size: var(--text-h3);
+            font-weight: 800;
+            color: #1A1918;
+            margin-bottom: var(--sp-4);
+            letter-spacing: -0.03em;
+            background: var(--orange, #FF853E);
+            display: inline-block;
+            padding: 2px 8px;
+        }
+
+        #notas-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--sp-3);
+            margin-top: 0;
+            margin-bottom: 0;
+            align-items: flex-start;
+        }
+
+        .nota-card-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .nota-card:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+        .nota-card {
+            background: var(--surface);
+            border-radius: 0;
+            transition: box-shadow var(--transition-base), transform var(--transition-base);
+            padding: var(--sp-3) var(--sp-4);
+            display: flex;
+            flex-direction: column;
+            gap: var(--sp-1);
+            height: 130px;
+            justify-content: space-between;
+        }
+
+        .math-op {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--text-h3);
+            color: var(--text-muted);
+            font-family: var(--font-display);
+            height: 130px;
+            flex-shrink: 0;
+            padding: 0 4px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .nota-card-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 140px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .comp-card:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+        .comp-card {
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            box-shadow: var(--shadow-1);
+            transition: box-shadow var(--transition-base), transform var(--transition-base);
+            padding: var(--sp-3) var(--sp-4);
+            display: flex;
+            flex-direction: column;
+            gap: var(--sp-1);
+            width: 140px;
+            height: 130px;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+        }
+
+        .comp-card .nc-label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+        }
+
+        .comp-card .nc-value {
+            font-size: var(--text-h1);
+            font-weight: 800;
+            line-height: 1;
+            color: var(--accent);
+            margin-top: 4px;
+            font-family: var(--font-display);
+            letter-spacing: var(--tracking-tight);
+        }
+
+        .nota-card.final {
+            border: 1.5px solid var(--accent);
+            background: var(--surface);
+        }
+
+        .nota-card .nc-label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+        }
+
+        .nota-card .nc-name {
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            font-style: normal;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .nota-card .nc-value {
+            font-size: var(--text-h1);
+            font-weight: 800;
+            line-height: 1;
+            color: var(--accent);
+            margin-top: 4px;
+            font-family: var(--font-display);
+            letter-spacing: var(--tracking-tight);
+        }
+
+        .nota-card.final .nc-value {
+            font-size: var(--text-hero);
+            color: var(--accent);
+        }
+
+        /* performance-based colors */
+        .nota-card .nc-value.perf-vhigh {
+            color: var(--chart-1, #00D67E);
+        }
+
+        .nota-card .nc-value.perf-high {
+            color: var(--chart-2, #33E09B);
+        }
+
+        .nota-card .nc-value.perf-mid {
+            color: var(--chart-3, #F5E55B);
+        }
+
+        .nota-card .nc-value.perf-low {
+            color: var(--chart-4, #F2A7C3);
+        }
+
+        .nota-card .nc-value.perf-vlow {
+            color: var(--chart-5, #EF4444);
+        }
+
+        /* weight progress bar */
+        .nc-weight-wrap {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .nc-weight-bar {
+            flex: 1;
+            height: 10px;
+            background: var(--surface2);
+            border-radius: 999px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nc-weight-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            border-radius: 999px;
+            transition: width 0.4s;
+        }
+
+        /* ── CAROUSEL ────────────────────────── */
+        #carousel-section {
+            margin-bottom: 0;
+        }
+
+        .carousel-view {
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            display: flex;
+            gap: 35px;
+            padding: 20px 0;
+            /* Add padding for rotation space */
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+            perspective: 1000px;
+            margin-bottom: 0;
+        }
+
+        .carousel-card {
+            flex: 0 0 350px;
+            height: 350px;
+            background: transparent;
+            border-radius: 0;
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .cc-inner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .carousel-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .cc-front,
+        .cc-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0;
+            overflow: hidden;
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            transform: translateZ(0);
+            /* Force new stacking context */
+        }
+
+        .cc-back {
+            transform: rotateY(180deg) translateZ(0);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            background: var(--surface);
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .cc-fill {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            transition: height 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .cc-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            padding: 17.5px;
+            height: 100%;
+            gap: var(--sp-3);
+            pointer-events: none;
+        }
+
+        .cc-preview-btn {
+            background: var(--orange, #FF853E);
+            color: #1A1918;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 0;
+            font-family: var(--font-display);
+            font-size: var(--text-small);
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 3px 3px 0 rgba(26, 25, 24, .25);
+            transition: box-shadow 0.15s, transform 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--sp-2);
+        }
+
+        .cc-preview-btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 rgba(26, 25, 24, .25);
+        }
+
+        .carousel-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .carousel-card .cc-label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: var(--tracking-wide);
+            text-transform: lowercase;
+        }
+
+        .carousel-card .cc-name {
+            font-family: var(--font-display);
+            font-size: var(--text-h3);
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+
+        .carousel-card .cc-value {
+            font-family: var(--font-display);
+            font-size: 50px;
+            font-weight: 900;
+            letter-spacing: var(--tracking-tight);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text);
+            text-align: center;
+            margin: auto 0;
+            line-height: 1;
+        }
+
+        .carousel-card .cc-weight-pct {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            text-align: center;
+            display: block;
+            margin-top: auto;
+        }
+
+        /* ── LESSON CAROUSEL ────────────────────────────────── */
+        .lesson-card {
+            flex: 0 0 233px;
+            height: 233px;
+            background: transparent;
+            border-radius: 0;
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .lesson-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .lesson-card.active-flip .cc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .lesson-occurrence-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+            border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: var(--tracking-wide);
+            text-transform: uppercase;
+        }
+
+        .occ-code-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+            border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: var(--tracking-wide);
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .lc-details {
+            display: flex;
+            flex-direction: column;
+            gap: var(--sp-1);
+            text-align: left;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .lc-details::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .lc-details::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .lc-detail-item {
+            font-size: var(--text-small);
+            line-height: 1.4;
+            color: var(--text);
+            margin-bottom: 2px;
+        }
+
+        .lc-detail-item strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .lc-back-title {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            text-align: left;
+            width: 100%;
+            color: var(--text);
+        }
+
+        .carousel-nav-wrap {
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--sp-3);
+        }
+
+        @media (max-width: 500px) {
+            .carousel-card {
+                flex: 0 0 280px;
+                height: 500px;
+                padding: 24px;
+            }
+
+            .carousel-card .cc-value {
+                font-size: 70px;
+            }
+
+            .carousel-card .cc-name {
+                font-size: 22px;
+            }
+        }
+
+        .nc-weight-pct {
+            font-family: var(--font-mono);
+            font-size: 8px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .nc-report-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-family: var(--font-display);
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--orange-text, #C05E1F);
+            text-decoration: none;
+            padding: 5px 0 2px;
+            letter-spacing: var(--tracking-wide);
+            text-transform: lowercase;
+            opacity: 0.75;
+            transition: opacity 0.15s;
+        }
+        .nc-report-link:hover { opacity: 1; }
+
+        .anexo-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--sp-1);
+            width: flex;
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.15s;
+            white-space: nowrap;
+        }
+
+        .anexo-btn:hover {
+            color: var(--accent);
+        }
+
+        .anexo-btn svg {
+            opacity: 0.8;
+        }
+
+        .anexo-slot {
+            min-height: 10px;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            border: transparent;
+            padding: 4px 6px;
+            background: transparent;
+        }
+
+        .anexo-slot.empty {
+            opacity: 0.7;
+        }
+
+        .anexo-slot.empty .anexo-btn {
+            pointer-events: none;
+            cursor: default;
+        }
+
+        /* ── CHART ───────────────────────────── */
+        #chart-section {
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        #chart-wrap {
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: 20px;
+            height: 350px;
+        }
+
+        #chart-wrap h4 {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .canvas-wrap {
+            height: 320px;
+            position: relative;
+        }
+
+
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .calendar-title {
+            font-family: var(--font-display);
+            font-size: var(--text-small);
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: var(--sp-2);
+        }
+
+        .calendar-nav button {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            color: var(--text);
+            padding: 4px 8px;
+            font-size: var(--text-caption);
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .calendar-nav button:hover {
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+            padding: 4px 0;
+        }
+
+        .calendar-day {
+            min-height: 52px;
+            padding: 4px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .calendar-day.has-lessons {
+            cursor: pointer;
+        }
+
+        .calendar-day.has-lessons:hover {
+            background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+            border-color: var(--accent) !important;
+        }
+
+        .calendar-day.selected {
+            border-color: var(--accent) !important;
+            background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
+        }
+
+        .calendar-day-number {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            text-align: right;
+            line-height: 1;
+        }
+
+        .calendar-day.has-lessons .calendar-day-number {
+            color: var(--text);
+        }
+
+
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+
+        .calendar-day.today .calendar-day-number {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* ── LESSON PANEL ────────────────────── */
+        #lesson-panel {
+            margin-top: 16px;
+            border-top: 0px solid var(--border);
+            padding-top: 14px;
+            display: none;
+            flex-direction: column;
+            gap: 0;
+            animation: lpSlideIn 0.18s ease;
+        }
+
+        #lesson-panel.visible {
+            display: flex;
+        }
+
+        @keyframes lpSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #lp-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--sp-2);
+            margin-bottom: 10px;
+        }
+
+        #lp-title {
+            font-family: var(--font-display);
+            font-size: var(--text-small);
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            line-height: 1.4;
+        }
+
+        #lp-title .lp-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        #lp-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0;
+            font-size: 14px;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: color 0.15s;
+        }
+
+        #lp-close:hover {
+            color: var(--text);
+        }
+
+        .lp-row {
+            display: flex;
+            gap: var(--sp-2);
+            margin-bottom: 5px;
+            font-size: var(--text-small);
+        }
+
+        .lp-key {
+            color: var(--text-muted);
+            width: 72px;
+            flex-shrink: 0;
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            letter-spacing: var(--tracking-wide);
+            padding-top: 1px;
+        }
+
+        .lp-val {
+            color: var(--text);
+            font-weight: 500;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .lp-val.mono {
+            font-family: var(--font-mono);
+        }
+
+        /* navigation when multiple lessons on same day */
+        #lp-nav {
+            display: flex;
+            align-items: center;
+            gap: var(--sp-2);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: none;
+        }
+
+        #lp-nav button {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            color: var(--text);
+            padding: 3px 8px;
+            font-size: var(--text-caption);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.2s;
+        }
+
+        #lp-nav button:hover {
+            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+            background: color-mix(in srgb, var(--accent) 7%, var(--surface2));
+        }
+
+        #lp-nav-label {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            flex: 1;
+            text-align: center;
+        }
+
+        /* ── OCORRÊNCIAS ────────────────────── */
+        #occurrences-section {
+            margin-top: var(--section-gap);
+            display: none;
+        }
+
+        .occurrences-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--sp-3);
+            margin-bottom: var(--sp-3);
+        }
+
+        #occ-clear-filter {
+            background: color-mix(in srgb, var(--surface) 60%, var(--accent));
+            color: var(--text);
+            border: none;
+            border-radius: 99px;
+            padding: 4px 12px;
+            font-family: var(--font-display);
+            font-size: var(--text-caption);
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+        }
+
+        #occ-clear-filter:hover {
+            transform: translateY(-1px);
+            background: color-mix(in srgb, var(--surface) 40%, var(--accent));
+        }
+
+        #occurrences-box {
+            background: var(--surface);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: 16px;
+        }
+
+        #occurrences-empty {
+            font-size: var(--text-small);
+            color: var(--text-muted);
+        }
+
+        #occurrences-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        #occurrences-table {
+            width: 100%;
+            min-width: 860px;
+            border-collapse: collapse;
+        }
+
+        #occurrences-table th,
+        #occurrences-table td {
+            text-align: left;
+            padding: 7px 6px;
+            border-bottom: 1px solid var(--border);
+            font-size: 10.5px;
+            color: var(--text);
+        }
+
+        #occurrences-table th {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            font-weight: 800;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+        }
+
+        .occ-sort {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            text-transform: lowercase;
+        }
+
+        .occ-sort-icon {
+            font-size: var(--text-caption);
+            opacity: 0.7;
+        }
+
+        .occurrence-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .occurrence-row:hover {
+            background: color-mix(in srgb, var(--accent) 6%, transparent);
+        }
+
+        .occurrence-row.is-selected {
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+        }
+
+        .occ-desc {
+            color: var(--text-muted);
+        }
+
+        .occ-code-cell {
+            white-space: nowrap;
+            font-family: var(--font-mono);
+        }
+
+        .lesson-card.has-occurrence .cc-fill {
+            background: var(--chart-5, #EF4444) !important;
+            border-top: none !important;
+        }
+
+        .lesson-card.has-occurrence .cc-label {
+            color: var(--danger-dark) !important;
+        }
+
+        .lesson-card.has-occurrence {
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-dark) 35%, transparent);
+        }
+
+        /* ── MODAL DE OCORRÊNCIA ─────────────── */
+        #occurrence-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 14, 16, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 3000;
+        }
+
+        #occurrence-modal.visible {
+            display: flex;
+        }
+
+        #occurrence-card {
+            background: var(--surface);
+            border-radius: 0;
+            width: min(800px, 94vw);
+            max-height: 88vh;
+            overflow: auto;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+        }
+
+        .occ-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: var(--sp-3);
+            margin-bottom: var(--sp-4);
+        }
+
+        .occ-modal-title {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.03em;
+        }
+
+        .occ-modal-sub {
+            font-size: var(--text-small);
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        #occ-modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        #occ-modal-close:hover {
+            color: var(--text);
+        }
+
+        .occ-modal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: var(--sp-3);
+            margin-bottom: var(--sp-4);
+        }
+
+        .occ-modal-section {
+            background: var(--surface2);
+            border-radius: 0;
+            padding: 10px;
+        }
+
+        .occ-modal-label {
+            font-family: var(--font-mono);
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: var(--tracking-wide);
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .occ-modal-text {
+            font-size: var(--text-small);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .occ-lesson {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .occ-lesson+.occ-lesson {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .occ-lesson-title {
+            font-family: var(--font-display);
+            font-size: var(--text-small);
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .occ-lesson-item {
+            font-size: 10.5px;
+            color: var(--text);
+        }
+
+        .occ-lesson-item strong {
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        /* ── OBSERVAÇÕES ─────────────────────── */
+        #obs-section {
+            background: var(--surface2);
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 0;
+            padding: 24px;
+            margin-top: 0;
+            margin-bottom: var(--section-gap);
+            font-size: var(--text-caption);
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        #obs-section strong {
+            font-family: var(--font-mono);
+            font-size: var(--text-caption);
+            letter-spacing: var(--tracking-wide);
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+
+        /* ── SECTION BACKGROUNDS (full-width, design-system pattern) ── */
+        .dashboard-section {
+            /* break out of .shell to go full-width */
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+            padding: var(--section-gap) 0;
+            border-radius: 0;
+        }
+
+        .dashboard-section--gray {
+            background: var(--color-gray-100);
+        }
+
+        .dashboard-section--white {
+            background: var(--color-white);
+        }
+
+        .dashboard-section--yellow {
+            background: var(--color-yellow-light);
+        }
+
+        .dashboard-section--pink {
+            background: var(--color-pink-light);
+        }
+
+
+        /* ── HEADER + LABEL OVERRIDES (visual request) ───────────────── */
+        .dash-hero {
+            background: var(--color-mint);
+            width: min(calc(1200px + (var(--space-6) * 2)), 100%) !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            min-height: 180px;
+        }
+
+        .dash-hero-inner {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            min-height: 180px;
+            align-items: stretch;
+        }
+
+        .dash-hero-content {
+            padding: var(--space-8) 0;
+        }
+
+        .dash-hero-grid {
+            width: 340px;
+            margin: 0;
+        }
+
+        .dash-hero-grid .pixel-grid {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+        }
+
+        .section-label {
+            font-weight: 900;
+            background: none;
+            padding: 0;
+            line-height: 1.04;
+            color: var(--label-color, #00b368);
+            text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.14);
+        }
+
+        @supports (-webkit-background-clip: text) {
+            .section-label {
+                background: linear-gradient(180deg, color-mix(in srgb, var(--label-color) 94%, white) 0%, var(--label-color) 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-shadow: none;
+            }
+        }
+
+        .section-label.label-green {
+            --label-color: #00b368;
+        }
+
+        .section-label.label-pink {
+            --label-color: #d94698;
+        }
+
+        .section-label.label-blue {
+            --label-color: #2563eb;
+        }
+
+        .section-label.label-yellow {
+            --label-color: #b78a00;
+        }
+
+        @media (max-width: 768px) {
+            .dash-hero-inner {
+                grid-template-columns: 1fr;
+            }
+
+            .dash-hero-content {
+                padding: var(--space-6) 0 0;
+            }
+
+            .dash-hero-grid {
+                width: 100%;
+                height: 120px;
+                margin: var(--space-4) 0 var(--space-6);
+            }
+
+            .dash-hero-grid .pixel-grid {
+                grid-template-columns: repeat(6, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="shell">
+
+            <!-- HEADER -->
+            <main>
+
+                <!-- DASHBOARD HERO — nome do aluno -->
+                <section class="dash-hero" id="dash-hero" aria-label="cabeçalho do dashboard">
+                    <div class="dash-hero-inner dash-container">
+                        <div class="dash-hero-content">
+                            <h1 class="dash-hero-title" id="dash-hero-title">dashboard de desempenho</h1>
+                            <p class="dash-hero-sub" id="dash-hero-sub">aguarde! suas informações já vão aparecer!
+                            </p>
+                        </div>
+                        <div class="dash-hero-grid" aria-hidden="true">
+                            <div class="pixel-grid">
+                                <div class="px filled"></div>
+                                <div class="px empty"></div>
+                                <div class="px filled"></div>
+                                <div class="px empty"></div>
+                                <div class="px filled"></div>
+                                <div class="px empty"></div>
+                                <div class="px filled"></div>
+                                <div class="px empty"></div>
+                                <div class="px filled"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- selects ocultos — usados apenas pelo JS para filtro automático via ?aluno= -->
+                <div hidden>
+                    <select id="sel-turno"><option value="">todos</option></select>
+                    <select id="sel-ano"><option value="">todos</option></select>
+                    <select id="sel-turma"><option value="">todas</option></select>
+                    <select id="student-select"><option value="">selecione...</option></select>
+                </div>
+
+                <!-- MAIN -->
+                <div id="main">
+                    <!-- LEFT COLUMN (2/3 width) -->
+
+                    <!-- EMPTY STATE -->
+                    <div id="empty" style="display: flex;">
+                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                            <line x1="9" y1="21" x2="9" y2="9"></line>
+                        </svg>
+                        <p>aguarde alguns segundos para carregar seu <strong>relatório de desempenho em
+                                geografia</strong> </p>
+                    </div>
+
+                    <!-- CONTENT (shown after student selected) -->
+                    <div id="content" style="position: relative;">
+                        <svg id="eac-lines-svg"
+                            style="position: absolute; top:0; left:0; width:100%; height:50%; pointer-events: none; z-index: 1;">
+                            <path
+                                d="M 343.18333435058594 167.1999969482422 L 343.18333435058594 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                                fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round">
+                            </path>
+                            <path
+                                d="M 585.9166793823242 167.1999969482422 L 585.9166793823242 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                                fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round">
+                            </path>
+                            <path
+                                d="M 828.650016784668 167.1999969482422 L 828.650016784668 203.6999969482422 L 459.8500061035156 203.6999969482422 L 459.8500061035156 231.69998168945312"
+                                fill="none" style="stroke: var(--border); stroke-width: 1px;" stroke-linejoin="round">
+                            </path>
+                        </svg>
+
+                        <!-- 1) RESUMO DO DESEMPENHO -->
+                        <div class="dashboard-section dashboard-section--gray">
+                            <div class="dash-container">
+                                <p class="section-label label-green" style="margin-bottom:16px"
+                                    data-tip="resumo textual do desempenho geral, com pontos fortes e atenção.">resumo
+                                    do desempenho</p>
+                                <div id="summary-box">
+                                    <div id="summary-text" class="is-empty">sem resumo disponível para este aluno.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARROSSEL DE ATIVIDADES -->
+                        <div class="dashboard-section dashboard-section--gray" id="carousel-section">
+                            <div class="dash-container">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0;">
+                                    <p class="section-label label-pink" style="margin-bottom: 0;">destaques por atividade</p>
+                                </div>
+                                <div class="carousel-view" id="activity-carousel">
+                                    <!-- cards do carrossel (preenchidos por js) -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2) NOTAS POR ATIVIDADE -->
+                        <div class="dashboard-section dashboard-section--gray" id="notas-atividade-section">
+                            <div class="dash-container">
+                                <p class="section-label label-blue" style="margin-bottom: var(--sp-4)"
+                                    data-tip="cada avaliação aparece com nota e peso para entender seu impacto.">notas
+                                    por atividade</p>
+                                <div id="notas-grid">
+                                    <!-- slots de notas (preenchidos por js) -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- EAC COMPARISON -->
+                        <div class="dashboard-section dashboard-section--gray">
+                            <div class="dash-container">
+                                <div id="eac-comparison-wrapper"
+                                    style="display: flex; flex-direction: column; align-items: center; margin-top: 0px; gap: var(--sp-3); position: relative; z-index: 2;">
+                                    <div id="eac-comparison-container"
+                                        style="display: flex; gap: 20px; align-items: center;">
+                                        <!-- cards eac (preenchidos por js) -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4) COMPOSIÇÃO DA NOTA FINAL -->
+                        <div class="dashboard-section dashboard-section--gray">
+                            <div class="dash-container">
+                                <p class="section-label label-yellow" style="margin-bottom: var(--sp-4)"
+                                    data-tip="como cada atividade contribui para a nota final.">composição da nota
+                                    final</p>
+                                <div id="chart-section" style="margin-top: 0;">
+                                    <div id="chart-wrap">
+                                        <canvas id="chart-cascata"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4) OBJETIVOS DE APRENDIZAGEM -->
+                        <div class="dashboard-section dashboard-section--gray">
+                            <div class="dash-container">
+                                <p class="section-label label-green" style="margin-bottom: var(--sp-4)"
+                                    data-tip="objetivos e níveis de domínio para cada habilidade.">objetivos de
+                                    aprendizagem</p>
+                                <div id="objectives-box">
+                                    <div id="objectives-empty" style="display: block;">sem objetivos de aprendizagem
+                                        para este aluno.</div>
+                                    <div id="objectives-list"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5.5) CARROSSEL DE AULAS -->
+                        <div class="dashboard-section dashboard-section--gray" id="lesson-carousel-section" style="display:none;">
+                            <div class="dash-container">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0;">
+                                    <p class="section-label label-pink" style="margin-bottom: 0;">aulas realizadas</p>
+                                </div>
+                                <div class="carousel-view" id="lesson-carousel">
+                                    <!-- cards de aulas (preenchidos por js) -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CALENDÁRIO + GRAFO -->
+                        <div class="dashboard-section dashboard-section--gray bottom-grid">
+                            <div class="dash-container">
+                                <!-- 5) CALENDÁRIO DE AULAS -->
+                                <div class="bottom-column">
+                                    <p class="section-label label-blue" style="margin-bottom: var(--sp-4)">calendário de aulas</p>
+                                    <div id="calendar-box">
+                                        <div class="calendar-header">
+                                            <div class="calendar-title" id="calendar-title">março 2026</div>
+                                            <div class="calendar-nav">
+                                                <button id="calendar-prev">&lt;</button>
+                                                <button id="calendar-today">hoje</button>
+                                                <button id="calendar-next">&gt;</button>
+                                            </div>
+                                        </div>
+                                        <div class="calendar-grid">
+                                            <div class="calendar-day-header">dom</div>
+                                            <div class="calendar-day-header">seg</div>
+                                            <div class="calendar-day-header">ter</div>
+                                            <div class="calendar-day-header">qua</div>
+                                            <div class="calendar-day-header">qui</div>
+                                            <div class="calendar-day-header">sex</div>
+                                            <div class="calendar-day-header">sáb</div>
+                                        </div>
+                                        <div class="calendar-grid" id="calendar-days">
+                                            <!-- preenchido por js -->
+                                        </div>
+
+                                        <!-- LESSON INFO PANEL -->
+                                        <div id="lesson-panel">
+                                            <div id="lp-header">
+                                                <div id="lp-title"><span class="lp-dot" id="lp-dot"></span><span
+                                                        id="lp-title-text">—</span></div>
+                                                <button id="lp-close" title="fechar">✕</button>
+                                            </div>
+                                            <div class="lp-row"><span class="lp-key">data</span><span class="lp-val"
+                                                    id="lp-data">—</span></div>
+                                            <div class="lp-row"><span class="lp-key">turma</span><span class="lp-val"
+                                                    id="lp-turma">—</span></div>
+                                            <div class="lp-row"><span class="lp-key">escola</span><span class="lp-val"
+                                                    id="lp-escola">—</span></div>
+                                            <div class="lp-row"><span class="lp-key">disciplina</span><span
+                                                    class="lp-val" id="lp-disc">—</span></div>
+                                            <div class="lp-row"><span class="lp-key">períodos</span><span
+                                                    class="lp-val mono" id="lp-periodos">—</span></div>
+                                            <div class="lp-row"><span class="lp-key">código</span><span
+                                                    class="lp-val mono" id="lp-codigo">—</span></div>
+                                            <div class="lp-row" id="lp-row-occ" style="display:none"><span
+                                                    class="lp-key">ocorrência</span><span class="lp-val mono"
+                                                    id="lp-codigo-ocorrencia">—</span></div>
+                                            <div class="lp-row" id="lp-row-av" style="display:none"><span
+                                                    class="lp-key">avaliação</span><span class="lp-val"
+                                                    id="lp-avaliacao">—</span>
+                                            </div>
+                                            <div class="lp-row" id="lp-row-par" style="display:none"><span
+                                                    class="lp-key">parecer</span><span class="lp-val"
+                                                    id="lp-parecer">—</span>
+                                            </div>
+                                            <div class="lp-row" id="lp-row-hab" style="display:none"><span
+                                                    class="lp-key">habilidades</span><span class="lp-val"
+                                                    id="lp-habilidades">—</span></div>
+                                            <div class="lp-row" id="lp-row-obj" style="display:none"><span
+                                                    class="lp-key">objetos</span><span class="lp-val"
+                                                    id="lp-objetos">—</span>
+                                            </div>
+                                            <div id="lp-report-row" style="display:none;padding:6px 0 2px">
+                                                <a id="lp-report-link" href="#" class="cc-preview-btn" style="width:100%;justify-content:center">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12h6M12 9v6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+                                                    ver relatório da aula
+                                                </a>
+                                            </div>
+                                            <div id="lp-nav" style="display:none">
+                                                <button id="lp-prev">‹</button>
+                                                <span id="lp-nav-label"></span>
+                                                <button id="lp-next">›</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 6) GRAFO DE AULAS -->
+                                <div class="bottom-column">
+                                    <p class="section-label label-yellow" style="margin-bottom: var(--sp-4)">grafo de aulas</p>
+                                    <div id="grafo-box">
+                                        <div id="grafo-container"></div>
+
+                                        <!-- PAINEL DE INFORMAÇÃO DO GRAFO -->
+                                        <div id="grafo-info-panel">
+                                            <button class="grafo-info-close"
+                                                onclick="this.parentElement.style.display='none'">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2.5">
+                                                    <path d="M18 6L6 18M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                            <div id="grafo-info-type">tipo</div>
+                                            <div id="grafo-info-title">título do nó</div>
+                                            <div id="grafo-report-container" style="display:none">
+                                                <button class="grafo-report-btn" onclick="openNodeReport()">abrir
+                                                    relatório da
+                                                    aula</button>
+                                            </div>
+                                        </div>
+
+                                        <div id="grafo-empty">
+                                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="1.5" opacity="0.3">
+                                                <circle cx="12" cy="5" r="2" />
+                                                <circle cx="5" cy="19" r="2" />
+                                                <circle cx="19" cy="19" r="2" />
+                                                <line x1="12" y1="7" x2="6.5" y2="17" />
+                                                <line x1="12" y1="7" x2="17.5" y2="17" />
+                                                <line x1="7" y1="19" x2="17" y2="19" />
+                                            </svg>
+                                            <span>selecione um aluno</span>
+                                        </div>
+                                        <div id="grafo-legend" style="display:none">
+                                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                                    style="background:#b1b1b1"></span>aula</div>
+                                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                                    style="background:var(--color-mint-dark);border-radius:0;transform:rotate(45deg)"></span>objeto
+                                            </div>
+                                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                                    style="background:var(--color-mint);clip-path:polygon(50% 0%,100% 100%,0% 100%)"></span>habilidade
+                                            </div>
+                                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                                    style="background:#a855f7"></span>avaliação</div>
+                                            <div class="grafo-legend-item"><span class="grafo-legend-dot"
+                                                    style="background:var(--color-mint)"></span>material</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OCORRÊNCIAS -->
+                        <div class="dashboard-section dashboard-section--gray" id="occurrences-section">
+                            <div class="dash-container">
+                                <div class="occurrences-header">
+                                    <p class="section-label label-green" style="margin-bottom:0">ocorrências de cada aluno</p>
+                                    <button id="occ-clear-filter" style="display:none">limpar filtro</button>
+                                </div>
+                                <div id="occurrences-box">
+                                    <div id="occurrences-empty">selecione um aluno para ver ocorrências.</div>
+                                    <div id="occurrences-table-wrap" style="display:none">
+                                        <table id="occurrences-table">
+                                            <thead>
+                                                <tr>
+                                                    <th><button class="occ-sort" data-key="aluno">aluno<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                    <th><button class="occ-sort" data-key="tipo">tipo<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                    <th><button class="occ-sort" data-key="codigoOcorrencia">código da ocorrência<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                    <th><button class="occ-sort" data-key="descricao">descrição<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                    <th><button class="occ-sort" data-key="situacao">situação<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                    <th><button class="occ-sort" data-key="data">data e hora<span
+                                                                class="occ-sort-icon">↕</span></button></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="occurrences-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OBSERVAÇÕES -->
+                        <div class="dashboard-section dashboard-section--white" id="obs-section" style="display:none">
+                            <div class="dash-container">
+                                <strong>observações</strong>
+                                <span id="obs-text"></span>
+                            </div>
+                        </div>
+
+                    </div><!-- /#main -->
+
+
+
+                    <!-- MODAL DE OCORRÊNCIA -->
+                    <div id="occurrence-modal">
+                        <div id="occurrence-card">
+                            <div class="occ-modal-header">
+                                <div>
+                                    <div class="occ-modal-title" id="occ-modal-title">ocorrência</div>
+                                    <div class="occ-modal-sub" id="occ-modal-sub">—</div>
+                                </div>
+                                <button id="occ-modal-close" title="fechar">✕</button>
+                            </div>
+                            <div class="occ-modal-grid">
+                                <div class="occ-modal-section">
+                                    <div class="occ-modal-label">aluno</div>
+                                    <div class="occ-modal-text" id="occ-modal-aluno">—</div>
+                                </div>
+                                <div class="occ-modal-section">
+                                    <div class="occ-modal-label">tipo</div>
+                                    <div class="occ-modal-text" id="occ-modal-tipo">—</div>
+                                </div>
+                                <div class="occ-modal-section">
+                                    <div class="occ-modal-label">situação</div>
+                                    <div class="occ-modal-text" id="occ-modal-situacao">—</div>
+                                </div>
+                                <div class="occ-modal-section">
+                                    <div class="occ-modal-label">código da ocorrência</div>
+                                    <div class="occ-modal-text" id="occ-modal-codigo">—</div>
+                                </div>
+                                <div class="occ-modal-section">
+                                    <div class="occ-modal-label">data e hora</div>
+                                    <div class="occ-modal-text" id="occ-modal-datahora">—</div>
+                                </div>
+                            </div>
+                            <div class="occ-modal-section" style="margin-bottom: var(--sp-3);">
+                                <div class="occ-modal-label">descrição completa</div>
+                                <div class="occ-modal-text" id="occ-modal-descricao">—</div>
+                            </div>
+                            <div class="occ-modal-section">
+                                <div class="occ-modal-label">efeito / encaminhamento</div>
+                                <div class="occ-lesson" id="occ-modal-lesson">—</div>
+                            </div>
+                        </div>
+                    </div>
+
+            </main>
+
+        </div><!-- /shell -->
+
+    <script src="dashboard.js"></script>
+
+    <script>
+        // ── THEME TOGGLE ────────────────────────────────────────
+        const html = document.documentElement;
+        const btn = document.getElementById('themeToggle');
+        const lbl = document.getElementById('themeLabel');
+
+        if (btn && lbl) {
+            function applyTheme(t) {
+                html.setAttribute('data-theme', t);
+                lbl.textContent = t === 'dark' ? 'modo claro' : 'modo escuro';
+                localStorage.setItem('theme', t);
+            }
+
+            const saved = localStorage.getItem('theme');
+            if (saved) applyTheme(saved);
+
+            btn.addEventListener('click', () => {
+                applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+            });
+        }
+
+        // ── MOBILE MENU ──────────────────────────────────────────
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        if (hamburger && navMenu) {
+            hamburger.addEventListener('click', () => {
+                navMenu.classList.toggle('active');
+                const spans = hamburger.querySelectorAll('span');
+                if (navMenu.classList.contains('active')) {
+                    spans[0].style.transform = 'translateY(6px) rotate(45deg)';
+                    spans[1].style.opacity = '0';
+                    spans[2].style.transform = 'translateY(-6px) rotate(-45deg)';
+                } else {
+                    spans[0].style.transform = 'none';
+                    spans[1].style.opacity = '1';
+                    spans[2].style.transform = 'none';
+                }
+            });
+
+            // Close menu when clicking links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    navMenu.classList.remove('active');
+                    const spans = hamburger.querySelectorAll('span');
+                    spans[0].style.transform = 'none';
+                    spans[1].style.opacity = '1';
+                    spans[2].style.transform = 'none';
+                });
+            });
+        }
+    </script>
+
+</body>
+
+</html>
