@@ -1,0 +1,34 @@
+```
+# Compiled Python files
+*.pyc
+__pycache__/
+
+# Data files (if they are generated)
+*.json
+
+# Environment files
+.env
+.env.local
+*.env.*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+
+# Editors
+.vscode/
+.idea/
+
+# Dependencies
+.venv/
+venv/
+node_modules/
+
+# Build artifacts
+dist/
+build/
+target/
+```
